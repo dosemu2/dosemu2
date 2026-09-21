@@ -1177,7 +1177,11 @@ class VideoProbeTestCase(BaseTestCase):
         self.__class__.bootlog = self.boot_log()
         self.relog()
 
-        if "initializing SDL plugin" not in self.__class__.bootlog:
+        # Look for the failure rather than for "initializing SDL plugin":
+        # dosemu2 truncates a log that grows past LOG_SIZE, so a probe that
+        # floods the log would lose that line and be skipped instead of
+        # failing.
+        if "failed to load sdl plugin" in self.__class__.bootlog:
             self.skipTest("this build has no SDL plugin")
         return raw
 
