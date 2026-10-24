@@ -29,6 +29,8 @@ from func_ds3_lock_readonly import ds3_lock_readonly
 from func_ds3_lock_twice import ds3_lock_twice
 from func_ds3_lock_writable import ds3_lock_writable
 from func_ds3_share_create_trunc import ds3_share_create_trunc
+from func_ds3_share_lock_fail import (ds3_share_open_open_error, ds3_share_open_open_int24,
+                                      ds3_share_open_setfattrs_int24, ds3_share_lock_fail)
 from func_ds3_share_open_access import ds3_share_open_access
 from func_ds3_share_open_twice import ds3_share_open_twice
 from func_fat_img_d_writable import fat_img_d_writable
@@ -1422,12 +1424,12 @@ class OurTestCase(BaseTestCase):
         ds3_lock_readlckd(self, "FAT")
 
     @mark(['mfstest', 'locktest'])
-    def test_mfs_ds3_lock_concurrent(self):
+    def test_mfs_ds3_lock_file_concurrent(self):
         """MFS DOSv3 lock file lock concurrent limit"""
         ds3_lock_concurrent(self, "MFS")
 
     @mark(['fattest', 'locktest'])
-    def test_fat_ds3_lock_concurrent(self):
+    def test_fat_ds3_lock_file_concurrent(self):
         """FAT DOSv3 lock file lock concurrent limit"""
         ds3_lock_concurrent(self, "FAT")
 
@@ -1460,6 +1462,68 @@ class OurTestCase(BaseTestCase):
     def test_fat_ds3_lock_writable(self):
         """FAT DOSv3 lock file writable"""
         ds3_lock_writable(self, "FAT")
+
+    @mark(['fattest', 'locktest'])
+    def test_fat_ds3_lock_fail_read(self):
+        """FAT DOSv3 lock fail read"""
+        ds3_share_lock_fail(self, "FAT", "read")
+
+    @mark(['mfstest', 'locktest'])
+    def test_mfs_ds3_lock_fail_read(self):
+        """MFS DOSv3 lock fail read"""
+        ds3_share_lock_fail(self, "MFS", "read")
+
+    @mark(['fattest', 'locktest'])
+    def test_fat_ds3_lock_fail_write(self):
+        """FAT DOSv3 lock fail write"""
+        ds3_share_lock_fail(self, "FAT", "write")
+
+    @mark(['mfstest', 'locktest'])
+    def test_mfs_ds3_lock_fail_write(self):
+        """MFS DOSv3 lock fail write"""
+        ds3_share_lock_fail(self, "MFS", "write")
+
+    @mark(['fattest', 'locktest'])
+    def test_fat_ds3_lock_fail_lock(self):
+        """FAT DOSv3 lock fail lock"""
+        ds3_share_lock_fail(self, "FAT", "lock")
+
+    @mark(['mfstest', 'locktest'])
+    def test_mfs_ds3_lock_fail_lock(self):
+        """MFS DOSv3 lock fail lock"""
+        ds3_share_lock_fail(self, "MFS", "lock")
+
+    @mark(['fattest', 'locktest'])
+    def test_fat_ds3_lock_fail_unlock(self):
+        """FAT DOSv3 lock fail unlock"""
+        ds3_share_lock_fail(self, "FAT", "unlock")
+
+    @mark(['mfstest', 'locktest'])
+    def test_mfs_ds3_lock_fail_unlock(self):
+        """MFS DOSv3 lock fail unlock"""
+        ds3_share_lock_fail(self, "MFS", "unlock")
+
+    @mark(['mfstest', 'sharetest'])
+    def test_mfs_ds3_share_open_open_error(self):
+        """MFS DOSv3 share open open extended error"""
+        ds3_share_open_open_error(self, "MFS")
+
+    @mark(['fattest', 'sharetest'])
+    def test_fat_ds3_share_open_open_error(self):
+        """FAT DOSv3 share open open extended error"""
+        ds3_share_open_open_error(self, "FAT")
+
+# Dosemu2 made decision not to support int24 on mfs
+    @acceptFailure
+    @mark(['mfstest', 'sharetest'])
+    def test_mfs_ds3_share_open_open_int24(self):
+        """MFS DOSv3 share open open interrupt 24"""
+        ds3_share_open_open_int24(self, "MFS")
+
+    @mark(['fattest', 'sharetest'])
+    def test_fat_ds3_share_open_open_int24(self):
+        """FAT DOSv3 share open open interrupt 24"""
+        ds3_share_open_open_int24(self, "FAT")
 
     @mark(['mfstest', 'sharetest'])
     def test_mfs_ds3_share_open_twice(self):
@@ -1520,6 +1584,18 @@ class OurTestCase(BaseTestCase):
     def test_fat_ds3_share_open_setfattrs_one_process(self):
         """FAT DOSv3 share open set file attrs one process DOSv2"""
         ds3_share_open_access(self, "ONE", "FAT", "SETATT")
+
+# Dosemu2 made decision not to support int24 on mfs
+    @acceptFailure
+    @mark(['mfstest', 'sharetest'])
+    def test_mfs_ds3_share_open_setfattrs_int24(self):
+        """MFS DOSv3 share open set file attrs interrupt 24"""
+        ds3_share_open_setfattrs_int24(self, "MFS")
+
+    @mark(['fattest', 'sharetest'])
+    def test_fat_ds3_share_open_setfattrs_int24(self):
+        """FAT DOSv3 share open set file attrs interrupt 24"""
+        ds3_share_open_setfattrs_int24(self, "FAT")
 
     @mark(['mfstest', 'sharetest'])
     def test_mfs_ds3_share_open_delete_two_process_ds2(self):
@@ -1662,8 +1738,6 @@ DRDOS701TestCase = drdos701(OurTestCase, {
     "test_command_com_cmdline_length_new_dos02": UNSUPPORTED,
     "test_command_com_cmdline_length_old_dos01": UNSUPPORTED,
     "test_command_com_cmdline_length_old_dos02": UNSUPPORTED,
-    r"test_fat_ds3_share_open_setfattrs_(one|two)_process": KNOWNFAIL,
-    r"test_..._ds3_share_open_rename_one_process_fcb": KNOWNFAIL,
     r"test_..._fcb_rename_simple": KNOWNFAIL,
     r"test_..._fcb_rename_wild_\d": KNOWNFAIL,
     "test_mfs_truename_ufs_sfn": KNOWNFAIL,
@@ -1688,6 +1762,18 @@ DRDOS701TestCase = drdos701(OurTestCase, {
     "test_fat_label_create_nonrootdir": KNOWNFAIL,
     "test_fat_label_delete_recreate": KNOWNFAIL,
     "test_fat_label_delete_wildcard": KNOWNFAIL,
+    "test_fat_ds3_lock_fail_read": KNOWNFAIL,
+    "test_fat_ds3_lock_fail_write": KNOWNFAIL,
+    "test_mfs_ds3_lock_fail_read": KNOWNFAIL,
+    "test_mfs_ds3_lock_fail_write": KNOWNFAIL,
+    "test_mfs_ds3_lock_readlckd": KNOWNFAIL,
+    "test_mfs_ds3_lock_writable": KNOWNFAIL,
+    "test_fat_ds3_share_open_open_int24": KNOWNFAIL,
+    "test_fat_ds3_share_open_rename_one_process_fcb": KNOWNFAIL,
+    "test_fat_ds3_share_open_setfattrs_int24": KNOWNFAIL,
+    "test_fat_ds3_share_open_setfattrs_one_process": KNOWNFAIL,
+    "test_fat_ds3_share_open_setfattrs_two_process": KNOWNFAIL,
+    "test_mfs_ds3_share_open_rename_one_process_fcb": KNOWNFAIL,
     "test_sfn_truename": KNOWNFAIL,
     "test_sfn_findfirst": KNOWNFAIL,
     "test_libi86_item_056": KNOWNFAIL,
@@ -1733,20 +1819,44 @@ FRDOS120TestCase = frdos120(OurTestCase, {
     "test_mfs_lfs_file_seek_tell_end": KNOWNFAIL,
     "test_mfs_lredir_command": KNOWNFAIL,
     "test_mfs_lredir_command_no_perm": KNOWNFAIL,
-    "test_fat_ds3_lock_writable": KNOWNFAIL,
-    "test_fat_ds3_lock_readlckd": KNOWNFAIL,
-    "test_fat_ds3_lock_two_handles": KNOWNFAIL,
     "test_lfs_disk_info_fat32": KNOWNFAIL,
     "test_lfs_disk_info_mfs": KNOWNFAIL,
     "test_mfs_truename_vfat_linux_mounted_lfn": KNOWNFAIL,
     "test_mfs_truename_vfat_linux_mounted_sfn": KNOWNFAIL,
     "test_mfs_findfile_vfat_linux_mounted_lfn": KNOWNFAIL,
     "test_mfs_findfile_vfat_linux_mounted_sfn": KNOWNFAIL,
+    "test_fat_ds3_lock_fail_lock": KNOWNFAIL,
+    "test_fat_ds3_lock_fail_read": KNOWNFAIL,
+    "test_fat_ds3_lock_fail_unlock": KNOWNFAIL,
+    "test_fat_ds3_lock_fail_write": KNOWNFAIL,
+    "test_fat_ds3_lock_readlckd": KNOWNFAIL,
+    "test_fat_ds3_lock_two_handles": KNOWNFAIL,
+    "test_fat_ds3_lock_writable": KNOWNFAIL,
+    "test_mfs_ds3_lock_fail_lock": KNOWNFAIL,
+    "test_mfs_ds3_lock_fail_read": KNOWNFAIL,
+    "test_mfs_ds3_lock_fail_unlock": KNOWNFAIL,
+    "test_mfs_ds3_lock_fail_write": KNOWNFAIL,
+    "test_mfs_ds3_lock_readlckd": KNOWNFAIL,
+    "test_mfs_ds3_lock_writable": KNOWNFAIL,
+    "test_fat_ds3_share_create_trunc_one_process": KNOWNFAIL,
+    "test_fat_ds3_share_create_trunc_two_process": KNOWNFAIL,
+    "test_fat_ds3_share_open_delete_one_process_ds2": KNOWNFAIL,
+    "test_fat_ds3_share_open_delete_one_process_fcb": KNOWNFAIL,
+    "test_fat_ds3_share_open_delete_two_process_ds2": KNOWNFAIL,
+    "test_fat_ds3_share_open_delete_two_process_fcb": KNOWNFAIL,
+    "test_fat_ds3_share_open_open_error": KNOWNFAIL,
+    "test_fat_ds3_share_open_open_int24": KNOWNFAIL,
+    "test_fat_ds3_share_open_rename_one_process_ds2": KNOWNFAIL,
+    "test_fat_ds3_share_open_rename_one_process_fcb": KNOWNFAIL,
+    "test_fat_ds3_share_open_rename_two_process_ds2": KNOWNFAIL,
+    "test_fat_ds3_share_open_rename_two_process_fcb": KNOWNFAIL,
+    "test_fat_ds3_share_open_setfattrs_int24": KNOWNFAIL,
+    "test_fat_ds3_share_open_setfattrs_one_process": KNOWNFAIL,
+    "test_fat_ds3_share_open_setfattrs_two_process": KNOWNFAIL,
     "test_fat_ds3_share_open_twice": KNOWNFAIL,
-    r"test_fat_ds3_share_create_trunc_(one|two)_process": KNOWNFAIL,
-    r"test_fat_ds3_share_open_(delete|rename)_.*": KNOWNFAIL,
-    r"test_mfs_ds3_share_open_rename_(one|two)_process_fcb": KNOWNFAIL,
-    r"test_fat_ds3_share_open_setfattrs_(one|two)_process": KNOWNFAIL,
+    "test_mfs_ds3_share_open_open_error": KNOWNFAIL,
+    "test_mfs_ds3_share_open_rename_one_process_fcb": KNOWNFAIL,
+    "test_mfs_ds3_share_open_rename_two_process_fcb": KNOWNFAIL,
     "test_create_new_psp": KNOWNFAIL,
     "test_command_com_keyword_exist": KNOWNFAIL,
     "test_memory_emm286_borland": KNOWNFAIL,
@@ -1784,13 +1894,6 @@ FRDOS130TestCase = frdos130(OurTestCase, {
     "test_fat_bpb_set_volume_dinfo": KNOWNFAIL,
     "test_fat_bpb_set_volume_ioctl16": KNOWNFAIL,
     "test_fat_bpb_set_volume_ioctl32": KNOWNFAIL,
-    "test_fat_ds3_lock_readlckd": KNOWNFAIL,
-    "test_fat_ds3_lock_two_handles": KNOWNFAIL,
-    "test_fat_ds3_lock_writable": KNOWNFAIL,
-    r"test_fat_ds3_share_open_(delete|rename)_.*": KNOWNFAIL,
-    r"test_fat_ds3_share_open_setfattrs_(one|two)_process": KNOWNFAIL,
-    "test_fat_ds3_share_open_twice": KNOWNFAIL,
-    r"test_fat_ds3_share_create_trunc_(one|two)_process": KNOWNFAIL,
     "test_fat_fcb_find_wild_1": KNOWNFAIL,
     "test_fat_fcb_find_wild_2": KNOWNFAIL,
     "test_fat_fcb_find_wild_3": KNOWNFAIL,
@@ -1805,6 +1908,36 @@ FRDOS130TestCase = frdos130(OurTestCase, {
     "test_fat_label_create_nonrootdir": KNOWNFAIL,
     "test_fat_label_create_predir": KNOWNFAIL,
     "test_fat_label_create_prefile": KNOWNFAIL,
+    "test_fat_ds3_lock_fail_lock": KNOWNFAIL,
+    "test_fat_ds3_lock_fail_read": KNOWNFAIL,
+    "test_fat_ds3_lock_fail_unlock": KNOWNFAIL,
+    "test_fat_ds3_lock_fail_write": KNOWNFAIL,
+    "test_fat_ds3_lock_readlckd": KNOWNFAIL,
+    "test_fat_ds3_lock_two_handles": KNOWNFAIL,
+    "test_fat_ds3_lock_writable": KNOWNFAIL,
+    "test_mfs_ds3_lock_fail_lock": KNOWNFAIL,
+    "test_mfs_ds3_lock_fail_read": KNOWNFAIL,
+    "test_mfs_ds3_lock_fail_unlock": KNOWNFAIL,
+    "test_mfs_ds3_lock_fail_write": KNOWNFAIL,
+    "test_mfs_ds3_lock_readlckd": KNOWNFAIL,
+    "test_mfs_ds3_lock_writable": KNOWNFAIL,
+    "test_fat_ds3_share_create_trunc_one_process": KNOWNFAIL,
+    "test_fat_ds3_share_create_trunc_two_process": KNOWNFAIL,
+    "test_fat_ds3_share_open_delete_one_process_ds2": KNOWNFAIL,
+    "test_fat_ds3_share_open_delete_one_process_fcb": KNOWNFAIL,
+    "test_fat_ds3_share_open_delete_two_process_ds2": KNOWNFAIL,
+    "test_fat_ds3_share_open_delete_two_process_fcb": KNOWNFAIL,
+    "test_fat_ds3_share_open_open_error": KNOWNFAIL,
+    "test_fat_ds3_share_open_open_int24": KNOWNFAIL,
+    "test_fat_ds3_share_open_rename_one_process_ds2": KNOWNFAIL,
+    "test_fat_ds3_share_open_rename_one_process_fcb": KNOWNFAIL,
+    "test_fat_ds3_share_open_rename_two_process_ds2": KNOWNFAIL,
+    "test_fat_ds3_share_open_rename_two_process_fcb": KNOWNFAIL,
+    "test_fat_ds3_share_open_setfattrs_int24": KNOWNFAIL,
+    "test_fat_ds3_share_open_setfattrs_one_process": KNOWNFAIL,
+    "test_fat_ds3_share_open_setfattrs_two_process": KNOWNFAIL,
+    "test_fat_ds3_share_open_twice": KNOWNFAIL,
+    "test_mfs_ds3_share_open_open_error": KNOWNFAIL,
     "test_lfs_disk_info_fat32": KNOWNFAIL,
     "test_lfs_disk_info_mfs": KNOWNFAIL,
     "test_memory_emm286_borland": KNOWNFAIL,
@@ -1830,7 +1963,7 @@ FRDOSGITTestCase = frdosgit(OurTestCase, {
     "test_fat_bpb_set_fstype_dinfo": KNOWNFAIL,
     "test_fat_bpb_set_fstype_ioctl16": KNOWNFAIL,
     "test_fat_bpb_set_fstype_ioctl32": KNOWNFAIL,
-    "test_fat_ds3_lock_concurrent": KNOWNFAIL,
+    "test_fat_ds3_lock_file_concurrent": KNOWNFAIL,
     "test_fat_ds3_lock_readlckd": KNOWNFAIL,
     "test_fat_ds3_lock_two_handles": KNOWNFAIL,
     "test_fat_ds3_lock_writable": KNOWNFAIL,
@@ -1893,7 +2026,7 @@ MSDOS710TestCase = msdos710(OurTestCase, {
     "test_command_com_cmdline_length_old_dos01": UNSUPPORTED,
     "test_command_com_cmdline_length_old_dos02": UNSUPPORTED,
     # Real mode sharing and locking was removed on MS-DOS 7.10
-    "test_fat_ds3_lock_concurrent": UNSUPPORTED,
+    "test_fat_ds3_lock_file_concurrent": UNSUPPORTED,
     "test_fat_ds3_lock_readlckd": UNSUPPORTED,
     "test_fat_ds3_lock_readonly": UNSUPPORTED,
     "test_fat_ds3_lock_twice": UNSUPPORTED,
