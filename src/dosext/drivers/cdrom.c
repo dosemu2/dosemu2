@@ -40,6 +40,7 @@
 #include "dos2linux.h"
 #include "utilities.h"
 #include "cdrom_priv.h"
+#include "redbook.h"
 
 #undef CDROM_DEBUG
 
@@ -292,9 +293,9 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 		*CALC_PTR(req_buf, MSCD_READ_STARTSECTOR + 1, Bit8u);
 	    cdrom_msf.cdmsf_frame0 =
 		*CALC_PTR(req_buf, MSCD_READ_STARTSECTOR + 0, Bit8u);
-	    Sector =
-		cdrom_msf.cdmsf_min0 * 60 * 75 +
-		cdrom_msf.cdmsf_sec0 * 75 + cdrom_msf.cdmsf_frame0 - 150;
+	    Sector = cd_msf_to_frames(cdrom_msf.cdmsf_min0,
+				      cdrom_msf.cdmsf_sec0,
+				      cdrom_msf.cdmsf_frame0) - CD_MSF_OFFSET;
 	} else {
 	    Sector = *CALC_PTR(req_buf, MSCD_READ_STARTSECTOR, Bit32u);
 	}
@@ -378,23 +379,22 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 		*CALC_PTR(req_buf, MSCD_PLAY_STARTSECTOR + 1, Bit8u);
 	    cdrom_msf.cdmsf_frame0 =
 		*CALC_PTR(req_buf, MSCD_PLAY_STARTSECTOR + 0, Bit8u);
-	    Sector_plus_150 =
-		cdrom_msf.cdmsf_min0 * 60 * 75 +
-		cdrom_msf.cdmsf_sec0 * 75 + cdrom_msf.cdmsf_frame0;
+	    Sector_plus_150 = cd_msf_to_frames(cdrom_msf.cdmsf_min0,
+					       cdrom_msf.cdmsf_sec0,
+					       cdrom_msf.cdmsf_frame0);
 	    audio_status.last_StartSector = Sector_plus_150;
 	} else {
-	    Sector_plus_150 =
-		*CALC_PTR(req_buf, MSCD_PLAY_STARTSECTOR, Bit32u) + 150;
-	    cdrom_msf.cdmsf_min0 = (Sector_plus_150 / (60 * 75));
-	    cdrom_msf.cdmsf_sec0 = (Sector_plus_150 % (60 * 75)) / 75;
-	    cdrom_msf.cdmsf_frame0 = (Sector_plus_150 % (60 * 75)) % 75;
+	    Sector_plus_150 = *CALC_PTR(req_buf, MSCD_PLAY_STARTSECTOR, Bit32u)
+		+ CD_MSF_OFFSET;
+	    cd_frames_to_msf(Sector_plus_150, &cdrom_msf.cdmsf_min0,
+			     &cdrom_msf.cdmsf_sec0,
+			     &cdrom_msf.cdmsf_frame0);
 	    audio_status.last_StartSector = Sector_plus_150;
 	}
 	Sector_plus_150 +=
 	    *CALC_PTR(req_buf, MSCD_PLAY_NUMSECTORS, Bit32u);
-	cdrom_msf.cdmsf_min1 = (Sector_plus_150 / (60 * 75));
-	cdrom_msf.cdmsf_sec1 = (Sector_plus_150 % (60 * 75)) / 75;
-	cdrom_msf.cdmsf_frame1 = (Sector_plus_150 % (60 * 75)) % 75;
+	cd_frames_to_msf(Sector_plus_150, &cdrom_msf.cdmsf_min1,
+			 &cdrom_msf.cdmsf_sec1, &cdrom_msf.cdmsf_frame1);
 
 	audio_status.last_EndSector = Sector_plus_150;
 	audio_status.paused_bit = 0;
@@ -412,10 +412,10 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 	LO(ax) = 0;
 	if (ioctl(cdrom_fd, CDROMSUBCHNL, &cdrom_subchnl) == 0) {
 	    if (cdrom_subchnl.cdsc_audiostatus == CDROM_AUDIO_PLAY) {
-		audio_status.last_StartSector =
-		    cdrom_subchnl.cdsc_absaddr.msf.minute * 60 * 75
-		    + cdrom_subchnl.cdsc_absaddr.msf.second * 75
-		    + cdrom_subchnl.cdsc_absaddr.msf.frame;
+		audio_status.last_StartSector = cd_msf_to_frames(
+		    cdrom_subchnl.cdsc_absaddr.msf.minute,
+		    cdrom_subchnl.cdsc_absaddr.msf.second,
+		    cdrom_subchnl.cdsc_absaddr.msf.frame);
 		ioctl(cdrom_fd, CDROMPAUSE, NULL);
 		audio_status.paused_bit = 1;
 	    } else {
@@ -456,9 +456,10 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 	req_buf = SEG_ADR((unsigned char *), ds, si);
 	if (*CALC_PTR(req_buf, MSCD_LOCH_ADRESSING, Bit8u) == 0) {
 	    *CALC_PTR(req_buf, MSCD_LOCH_LOCATION, Bit32u)
-		= cdrom_subchnl.cdsc_absaddr.msf.minute * 60 * 75
-		+ cdrom_subchnl.cdsc_absaddr.msf.second * 75
-		+ cdrom_subchnl.cdsc_absaddr.msf.frame - 150;
+		= cd_msf_to_frames(cdrom_subchnl.cdsc_absaddr.msf.minute,
+				   cdrom_subchnl.cdsc_absaddr.msf.second,
+				   cdrom_subchnl.cdsc_absaddr.msf.frame)
+		- CD_MSF_OFFSET;
 	} else {		/* red book addressing */
 	    *CALC_PTR(req_buf, MSCD_LOCH_LOCATION + 3, Bit8u) = 0;
 	    *CALC_PTR(req_buf, MSCD_LOCH_LOCATION + 2, Bit8u) =
