@@ -235,8 +235,9 @@ Bit8u page)
  address=pgsize*page;
  write_bda_word(BIOSMEM_CURRENT_START,address);
 
- // Now the CRTC start address
- address>>=1;
+ // Now the CRTC start address: words in text modes, bytes in graphics
+ if(vgabios_using_text_mode())
+  address>>=1;
 
  // CRTC regs 0x0c and 0x0d
  crtc_addr=read_bda_word(BIOSMEM_CRTC_ADDRESS);
