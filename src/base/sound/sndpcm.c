@@ -174,6 +174,7 @@ struct pcm_struct {
     struct pcm_holder efps[MAX_EFPS];
     int num_efps;
     double time;
+    int done;
 };
 static struct pcm_struct pcm;
 
@@ -209,7 +210,7 @@ static int pcm_get_cfg(const char *name)
 }
 #endif
 
-int pcm_init(void)
+void pcm_init(void)
 {
 #ifdef USE_DL_PLUGINS
     int ca = -1, cs = -1;
@@ -268,7 +269,6 @@ int pcm_init(void)
       S_printf("ERROR: no PCM output plugins initialized\n");
     if (!pcm_init_plugins(pcm.recorders, pcm.num_recorders))
       S_printf("ERROR: no PCM input plugins initialized\n");
-    return 1;
 }
 
 static void pcm_clear_stream(int strm_idx)
@@ -826,6 +826,8 @@ void pcm_write_interleaved(sndbuf_t ptr[][SNDBUF_CHANS], int frames,
     double frame_per;
     struct stream *strm;
 
+    if (pcm.done)
+	return;
     strm = &pcm.stream[strm_idx];
     assert(nchans <= strm->channels);
     if (strm->flags & PCM_FLAG_RAW)
@@ -1119,6 +1121,8 @@ size_t pcm_data_get(void *data, size_t size,
     int fsz = params->channels * ss;
     int nframes = size / fsz;
 
+    if (pcm.done)
+	return 0;
     nframes = pcm_data_get_interleaved(buf, nframes, params);
     for (i = 0; i < nframes; i++) {
 	for (j = 0; j < params->channels; j++)
@@ -1212,6 +1216,8 @@ void pcm_timer(void)
 {
     int i;
     long long now = GETusTIME(0);
+    if (pcm.done)
+	return;
     for (i = 0; i < pcm.num_players; i++) {
 	struct pcm_holder *p = &pcm.players[i];
 	struct pcm_player_wr *pl = PL_PRIV(p);
@@ -1259,6 +1265,7 @@ void pcm_done(void)
 	free(pcm.recorders[i].priv);
     for (i = 0; i < pcm.num_efps; i++)
 	free(pcm.efps[i].priv);
+    pcm.done = 1;
 }
 
 int pcm_init_plugins(struct pcm_holder *plu, int num)

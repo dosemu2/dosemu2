@@ -39,6 +39,7 @@
 #include "ipx.h"
 #include "ndis.h"
 #include "sound.h"
+#include "sound/sound.h"
 #include "joystick.h"
 #include "emm.h"
 #include "xms.h"
@@ -74,11 +75,12 @@ static struct io_dev_struct io_devices[MAX_IO_DEVICES] = {
   { "vtmr",    vtmr_init,    vtmr_reset,    vtmr_done },
   { "pit",     pit_init,     pit_reset,     pit_done },
   { "rtc",     rtc_init,     NULL,          NULL },
-  { "lpt",     printer_init, NULL,	    NULL },
+  { "lpt",     printer_init, NULL,          NULL },
   { "dma",     dma_init,     dma_reset,     NULL },
   { "keyb",     keyb_init,   keyb_reset,    keyb_close},
   { "disks",   disk_init,    disk_reset,    NULL },
   { "video",   video_post_init, NULL, NULL },
+  { "pcm",     pcm_init,     NULL,          pcm_done },
   { "sound",   sound_init,   sound_reset,   sound_done },
   { "mt32",    mt32_init,    mt32_reset,    mt32_done },
   { "joystick", joy_init,    joy_reset,     joy_term },

@@ -188,7 +188,7 @@ enum _PCM_format {
 #define PCM_ID_MAX     2
 #define PCM_ID_ANY 0xff
 
-extern int pcm_init(void);
+extern void pcm_init(void);
 extern void pcm_done(void);
 extern int pcm_allocate_stream(int channels, const char *name, void *vol_arg);
 extern void pcm_set_flag(int strm_idx, int flag);
