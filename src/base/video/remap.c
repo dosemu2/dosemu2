@@ -2384,6 +2384,29 @@ void gen_c2to32_all(RemapObject *ro)
 }
 
 /*
+ * Decode one line of a 16 colour planar mode into ro->src_tmp_line, one
+ * byte per pixel.
+ */
+static void decode_4bpp_line(RemapObject *ro, const unsigned char *src)
+{
+  unsigned *dst1 = (unsigned *) ro->src_tmp_line;
+  unsigned *lut = ro->bit_lut;
+  int s_x_len = ro->src_width >> 3;
+  int s_x, d_x;
+
+  for(s_x = d_x = 0; s_x < s_x_len; s_x++, d_x += 2) {
+    dst1[d_x    ]  = lut[2 * src[s_x          ]            ] |
+                     lut[2 * src[s_x + 0x10000]     + 0x200] |
+                     lut[2 * src[s_x + 0x20000]     + 0x400] |
+                     lut[2 * src[s_x + 0x30000]     + 0x600];
+    dst1[d_x + 1]  = lut[2 * src[s_x          ] + 1        ] |
+                     lut[2 * src[s_x + 0x10000] + 1 + 0x200] |
+                     lut[2 * src[s_x + 0x20000] + 1 + 0x400] |
+                     lut[2 * src[s_x + 0x30000] + 1 + 0x600];
+  }
+}
+
+/*
  * 4 bit pseudo color --> 8 bit true color (shared color map)
  * supports arbitrary scaling
  *
@@ -2391,7 +2414,7 @@ void gen_c2to32_all(RemapObject *ro)
 void gen_4to8_all(RemapObject *ro)
 {
   int k;
-  int d_x_len, s_x_len;
+  int d_x_len;
   int s_x, d_x, d_y;
   int d_scan_len = ro->dst_scan_len;
   int *bre_x;
@@ -2399,15 +2422,11 @@ void gen_4to8_all(RemapObject *ro)
 
   const unsigned char *src, *src0, *src_last;
   unsigned char *clut = (unsigned char*) ro->true_color_lut, *dst, *src1;
-  unsigned *dst1, *lut;
 
   src0 = ro->src_image + ro->src_start;
   dst = ro->dst_image + ro->dst_start + ro->dst_offset;
   d_x_len = ro->dst_width;
-  s_x_len = ro->src_width >> 3;
   src1 = ro->src_tmp_line;
-  dst1 = (unsigned *) src1;
-  lut = ro->bit_lut;
   src_last = NULL;
 
   for(d_y = ro->dst_y0; d_y < ro->dst_y1; dst += d_scan_len) {
@@ -2415,16 +2434,7 @@ void gen_4to8_all(RemapObject *ro)
     k = (d_y & 1) << 1;
     if(src != src_last) {
       src_last = src;
-      for(s_x = d_x = 0; s_x < s_x_len; s_x++, d_x += 2) {
-        dst1[d_x    ]  = lut[2 * src[s_x          ]            ] |
-                         lut[2 * src[s_x + 0x10000]     + 0x200] |
-                         lut[2 * src[s_x + 0x20000]     + 0x400] |
-                         lut[2 * src[s_x + 0x30000]     + 0x600];
-        dst1[d_x + 1]  = lut[2 * src[s_x          ] + 1        ] |
-                         lut[2 * src[s_x + 0x10000] + 1 + 0x200] |
-                         lut[2 * src[s_x + 0x20000] + 1 + 0x400] |
-                         lut[2 * src[s_x + 0x30000] + 1 + 0x600];
-      }
+      decode_4bpp_line(ro, src);
     }
     for(s_x = d_x = 0, bre_x = ro->bre_x; d_x < d_x_len; ) {
       dst[d_x++] = clut[4 * src1[s_x] + (k ^= 1)];
@@ -2440,7 +2450,7 @@ void gen_4to8_all(RemapObject *ro)
  */
 void gen_4to8p_all(RemapObject *ro)
 {
-  int d_x_len, s_x_len;
+  int d_x_len;
   int s_x, d_x, d_y;
   int d_scan_len = ro->dst_scan_len;
   int *bre_x;
@@ -2448,31 +2458,18 @@ void gen_4to8p_all(RemapObject *ro)
 
   const unsigned char *src, *src0, *src_last;
   unsigned char *dst, *src1;
-  unsigned *dst1, *lut;
 
   src0 = ro->src_image + ro->src_start;
   dst = ro->dst_image + ro->dst_start + ro->dst_offset;
   d_x_len = ro->dst_width;
-  s_x_len = ro->src_width >> 3;
   src1 = ro->src_tmp_line;
-  dst1 = (unsigned *) src1;
-  lut = ro->bit_lut;
   src_last = NULL;
 
   for(d_y = ro->dst_y0; d_y < ro->dst_y1; dst += d_scan_len) {
     src = src0 + bre_y[d_y++];
     if(src != src_last) {
       src_last = src;
-      for(s_x = d_x = 0; s_x < s_x_len; s_x++, d_x += 2) {
-        dst1[d_x    ]  = lut[2 * src[s_x          ]            ] |
-                         lut[2 * src[s_x + 0x10000]     + 0x200] |
-                         lut[2 * src[s_x + 0x20000]     + 0x400] |
-                         lut[2 * src[s_x + 0x30000]     + 0x600];
-        dst1[d_x + 1]  = lut[2 * src[s_x          ] + 1        ] |
-                         lut[2 * src[s_x + 0x10000] + 1 + 0x200] |
-                         lut[2 * src[s_x + 0x20000] + 1 + 0x400] |
-                         lut[2 * src[s_x + 0x30000] + 1 + 0x600];
-      }
+      decode_4bpp_line(ro, src);
     }
     for(s_x = d_x = 0, bre_x = ro->bre_x; d_x < d_x_len; ) {
       dst[d_x++] = src1[s_x];
@@ -2488,7 +2485,7 @@ void gen_4to8p_all(RemapObject *ro)
  */
 void gen_4to16_all(RemapObject *ro)
 {
-  int d_x_len, s_x_len;
+  int d_x_len;
   int s_x, d_x, d_y;
   int d_scan_len = ro->dst_scan_len >> 1;
   int *bre_x;
@@ -2497,31 +2494,18 @@ void gen_4to16_all(RemapObject *ro)
   const unsigned char *src, *src0, *src_last;
   unsigned char *src1;
   unsigned short *dst;
-  unsigned *dst1, *lut;
 
   src0 = ro->src_image + ro->src_start;
   dst = (unsigned short *) (ro->dst_image + ro->dst_start + ro->dst_offset);
   d_x_len = ro->dst_width;
-  s_x_len = ro->src_width >> 3;
   src1 = ro->src_tmp_line;
-  dst1 = (unsigned *) src1;
-  lut = ro->bit_lut;
   src_last = NULL;
 
   for(d_y = ro->dst_y0; d_y < ro->dst_y1; dst += d_scan_len) {
     src = src0 + bre_y[d_y++];
     if(src != src_last) {
       src_last = src;
-      for(s_x = d_x = 0; s_x < s_x_len; s_x++, d_x += 2) {
-        dst1[d_x    ]  = lut[2 * src[s_x          ]            ] |
-                         lut[2 * src[s_x + 0x10000]     + 0x200] |
-                         lut[2 * src[s_x + 0x20000]     + 0x400] |
-                         lut[2 * src[s_x + 0x30000]     + 0x600];
-        dst1[d_x + 1]  = lut[2 * src[s_x          ] + 1        ] |
-                         lut[2 * src[s_x + 0x10000] + 1 + 0x200] |
-                         lut[2 * src[s_x + 0x20000] + 1 + 0x400] |
-                         lut[2 * src[s_x + 0x30000] + 1 + 0x600];
-      }
+      decode_4bpp_line(ro, src);
     }
     for(s_x = d_x = 0, bre_x = ro->bre_x; d_x < d_x_len; ) {
       dst[d_x++] = ro->true_color_lut[src1[s_x]];
@@ -2537,13 +2521,12 @@ void gen_4to16_all(RemapObject *ro)
  */
 void gen_4to24_all(RemapObject *ro)
 {
-  int d_x_len, s_x_len;
+  int d_x_len;
   int s_x, d_x, d_y;
   int d_scan_len = ro->dst_scan_len;
   int *bre_x;
   int *bre_y = ro->bre_y;
 
-  unsigned *dst1, *lut;
   const unsigned char *src, *src0, *src_last;
   unsigned char *dst, *src1;
   unsigned color;
@@ -2551,26 +2534,14 @@ void gen_4to24_all(RemapObject *ro)
   src0 = ro->src_image + ro->src_start;
   dst = (ro->dst_image + ro->dst_start + ro->dst_offset);
   d_x_len = ro->dst_width *3;
-  s_x_len = ro->src_width >> 3;
   src1 = ro->src_tmp_line;
-  dst1 = (unsigned *) src1;
-  lut = ro->bit_lut;
   src_last = NULL;
 
   for(d_y = ro->dst_y0; d_y < ro->dst_y1; dst += d_scan_len) {
     src = src0 + bre_y[d_y++];
     if(src != src_last) {
       src_last = src;
-      for(s_x = d_x = 0; s_x < s_x_len; s_x++, d_x += 2) {
-        dst1[d_x    ]  = lut[2 * src[s_x          ]            ] |
-                         lut[2 * src[s_x + 0x10000]     + 0x200] |
-                         lut[2 * src[s_x + 0x20000]     + 0x400] |
-                         lut[2 * src[s_x + 0x30000]     + 0x600];
-        dst1[d_x + 1]  = lut[2 * src[s_x          ] + 1        ] |
-                         lut[2 * src[s_x + 0x10000] + 1 + 0x200] |
-                         lut[2 * src[s_x + 0x20000] + 1 + 0x400] |
-                         lut[2 * src[s_x + 0x30000] + 1 + 0x600];
-      }
+      decode_4bpp_line(ro, src);
     }
     for(s_x = d_x = 0, bre_x = ro->bre_x; d_x < d_x_len; ) {
       color = ro->true_color_lut[src1[s_x]];
@@ -2589,13 +2560,12 @@ void gen_4to24_all(RemapObject *ro)
  */
 void gen_4to32_all(RemapObject *ro)
 {
-  int d_x_len, s_x_len;
+  int d_x_len;
   int s_x, d_x, d_y;
   int d_scan_len = ro->dst_scan_len >> 2;
   int *bre_x;
   int *bre_y = ro->bre_y;
 
-  unsigned *dst1, *lut;
   const unsigned char *src, *src0, *src_last;
   unsigned char *src1;
   unsigned *dst;
@@ -2603,26 +2573,14 @@ void gen_4to32_all(RemapObject *ro)
   src0 = ro->src_image + ro->src_start;
   dst = (unsigned *) (ro->dst_image + ro->dst_start + ro->dst_offset);
   d_x_len = ro->dst_width;
-  s_x_len = ro->src_width >> 3;
   src1 = ro->src_tmp_line;
-  dst1 = (unsigned *) src1;
-  lut = ro->bit_lut;
   src_last = NULL;
 
   for(d_y = ro->dst_y0; d_y < ro->dst_y1; dst += d_scan_len) {
     src = src0 + bre_y[d_y++];
     if(src != src_last) {
       src_last = src;
-      for(s_x = d_x = 0; s_x < s_x_len; s_x++, d_x += 2) {
-        dst1[d_x    ]  = lut[2 * src[s_x          ]            ] |
-                         lut[2 * src[s_x + 0x10000]     + 0x200] |
-                         lut[2 * src[s_x + 0x20000]     + 0x400] |
-                         lut[2 * src[s_x + 0x30000]     + 0x600];
-        dst1[d_x + 1]  = lut[2 * src[s_x          ] + 1        ] |
-                         lut[2 * src[s_x + 0x10000] + 1 + 0x200] |
-                         lut[2 * src[s_x + 0x20000] + 1 + 0x400] |
-                         lut[2 * src[s_x + 0x30000] + 1 + 0x600];
-      }
+      decode_4bpp_line(ro, src);
     }
     for(s_x = d_x = 0, bre_x = ro->bre_x; d_x < d_x_len; ) {
       dst[d_x++] = ro->true_color_lut[src1[s_x]];
