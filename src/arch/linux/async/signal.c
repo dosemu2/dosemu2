@@ -384,7 +384,7 @@ static void minfault(int sig, siginfo_t *si, void *uc)
 #endif
 
     siginfo_debug(si);
-    leavedos_from_sig(sig);
+    _exit(sig);
     return;
   }
   handle_fault(sig, si, scp);

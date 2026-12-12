@@ -366,7 +366,6 @@ struct dspio_state *dspio_init(void)
     rng_init(&state->fifo_out, DSP_FIFO_SIZE, 2);
 
     state->i_handle = pcm_register_player(&player, state);
-    pcm_init();
 
     pcm_set_volume_cb(dspio_get_volume);
     pcm_set_connected_cb(dspio_is_connected);
@@ -391,8 +390,6 @@ void dspio_done(struct dspio_state *dspio)
     if (!dspio)
         return;
     midi_done();
-    /* shutdown midi before pcm as midi may use pcm */
-    pcm_done();
 
     rng_destroy(&dspio->fifo_in);
     rng_destroy(&dspio->fifo_out);
