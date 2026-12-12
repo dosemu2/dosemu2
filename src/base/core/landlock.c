@@ -89,6 +89,10 @@ int landlock_init(void)
         error("Your kernel is too old, not using Landlock\n");
         return 1;
     }
+    if (abi < 3) {
+        warn("Landlock LANDLOCK_ACCESS_FS_TRUNCATE unsupported\n");
+        ruleset_attr.handled_access_fs &= ~_LANDLOCK_ACCESS_FS_TRUNCATE;
+    }
     if (abi < 8) {
         /* On ABI < 8 LANDLOCK_RESTRICT_SELF_TSYNC missing. */
         error("@Warning: your kernel is too old, "
