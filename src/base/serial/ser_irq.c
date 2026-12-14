@@ -314,6 +314,8 @@ void serial_int_engine(int num, int int_requested)
   else
     if(s3_printf) s_printf("SER%d: Interrupt %d (%d) cannot be requested: enable=%d IER=0x%x\n",
         num, com_cfg[num].irq, com[num].int_condition, INT_ENAB(num), com[num].IER);
+
+  reset_idle(2);
 }
 
 
