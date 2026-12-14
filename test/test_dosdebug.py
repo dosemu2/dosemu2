@@ -1269,6 +1269,52 @@ class OurTestCase(BaseTestCase):
         with self.assertRegexSearch(r"(?m)^0000:0000( [0-9A-F]{2}){10}(.*)$", results) as m:
             self.assertEqual(m.group(2).strip(), '', "the prompt is on the dump line: " + results)
 
+    def test_dosdebug_reg_as_value(self):
+        """Dosdebug a register name used as a value"""
+
+        self.mkbat_testit("simple")
+        self.mkcom_with_nasm("simple", SIMPLE_ASM)
+
+        def body(args):
+            out = ["regs=" + self.dbgCmd("r")]
+            # a register name may be spelled with the size suffix a value
+            # takes, which is not what decides the size of a register
+            out.append("sfx=" + self.dbgCmd("r bx axW"))
+            # and FL is the whole 32bit eflags, so the L of its name is no
+            # suffix either, and what it yields needs a dword to hold it
+            out.append("flval=" + self.dbgCmd("r eax fl"))
+            out.append("wide=" + self.dbgCmd("r32"))
+            out.append("regs32=" + self.dbgCmd("r"))
+            out.append("narrow=" + self.dbgCmd("r32"))
+            return " | ".join(out)
+
+        results = self.runWithDosdebug("testit.bat", body)
+
+        self.assertNotIn('Timeout', results, results)
+        regs = results.split("regs=")[1].split(" | ")[0]
+        with self.assertRegexSearch(r"AX=([0-9a-f]{4})", regs,
+                                    "the registers say no ax") as m:
+            ax = int(m.group(1), 16)
+        with self.assertRegexSearch(r"FL=([0-9a-f]{8})", regs,
+                                    "the registers say no flags") as m:
+            fl = m.group(1)
+
+        sfx = results.split("sfx=")[1].split(" | ")[0]
+        with self.assertRegexSearch(r"reg 'bx' changed to '0x([0-9a-f]+)'",
+                                    sfx, "'axW' was not taken for a register") as m:
+            self.assertEqual(int(m.group(1), 16), ax,
+                             "bx did not get what ax holds: " + results)
+
+        flval = results.split("flval=")[1].split(" | ")[0]
+        with self.assertRegexSearch(r"reg 'eax' changed to '0x([0-9a-f]+)'",
+                                    flval, "'fl' was not taken for a value") as m:
+            self.assertEqual(int(m.group(1), 16), int(fl, 16),
+                             "eax did not get what the flags hold: " + results)
+        # and the register holds it, all 32 bits of it
+        regs32 = results.split("regs32=")[1].split(" | ")[0]
+        self.assertIn("EAX: " + fl, regs32,
+                      "eax does not read back as the flags: " + results)
+
 # The DOS variants we want get included here
 FRDOS130TestCase = frdos130(OurTestCase, {})
 
