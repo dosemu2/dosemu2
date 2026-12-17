@@ -3568,7 +3568,7 @@ static int dos_fs_redirect(struct vm86_regs *state, char *stk)
 #endif
           assert(!locked);
           Debug0(("error, region already locked\n"));
-          SETWORD(&state->eax, ACCESS_DENIED);
+          SETWORD(&state->eax, FILE_LOCK_VIOLATION);
           return FALSE;
         }
         if (cnt1 != -1)
@@ -3670,7 +3670,7 @@ static int dos_fs_redirect(struct vm86_regs *state, char *stk)
 #endif
           assert(!locked);
           Debug0(("error, region already locked\n"));
-          SETWORD(&state->eax, ACCESS_DENIED);
+          SETWORD(&state->eax, FILE_LOCK_VIOLATION);
           return FALSE;
         }
         if (cnt1 != -1)
