@@ -4375,6 +4375,14 @@ do_create_truncate:
       if ((start & mask) != 0)
         start = (start & ~mask) | ((start & mask) >> 2);
 
+      /* error on attempt to unlock a region that this open file does not own */
+      if (!is_lock && !region_is_fully_owned(f->fd, start,
+          pt->size & ~mask, f->is_writable, f->mlemu_fds[1])) {
+        Debug0(("error, attempt to unlock a region not locked by this file\n"));
+        SETWORD(&state->eax, FILE_LOCK_VIOLATION);
+        return FALSE;
+      }
+
       ret = lock_file_region(f->fd, is_lock, start, pt->size & ~mask,
           f->is_writable, f->mlemu_fds[0]);
       if (ret == 0) {
