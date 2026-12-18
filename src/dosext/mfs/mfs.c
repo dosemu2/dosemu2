@@ -195,6 +195,7 @@ static long vfat_ioctl = VFAT_IOCTL_READDIR_BOTH;
 int mfs_enabled = FALSE;
 
 static int emufs_loaded = FALSE;
+static int redver = -1;
 
 #define INSTALLATION_CHECK	0x0
 #define	REMOVE_DIRECTORY	0x1
@@ -1720,7 +1721,7 @@ dos_fs_dev(struct vm86_regs *state)
     break;
 
   case DOS_SUBHELPER_MFS_REDIR_INIT: {
-    int redver = HI_BYTE_d(state->ebx);
+    redver = HI_BYTE_d(state->ebx);
     mfs_enabled = init_dos_offsets(redver);
     Debug0(("redver=%02d\n", redver));
   }
@@ -4328,7 +4329,6 @@ do_create_truncate:
     case LOCK_UNLOCK_FILE_REGION: { /* 0x0a */
       /* The following code only apply to DOS 4.0 and later */
       /* It manage both LOCK and UNLOCK */
-      /* I don't know how to find out from here which DOS is running */
       int is_lock;
       int ret;
       struct LOCKREC {
@@ -4336,6 +4336,12 @@ do_create_truncate:
       } *pt = (struct LOCKREC *)Addr(state, ds, edx);
       const unsigned long mask = 0xC0000000;
       off_t start;
+
+      if (redver < REDVER_PC40) {
+        Debug0(("Lock file region (old) not supported\n"));
+        SETWORD(&state->eax, FUNC_NUM_INVALID);
+        return FALSE;
+      }
 
       if ((state->ebx & 0xfe) != 0) {  /* only 0 Lock, 1 Unlock functions supported */
         SETWORD(&state->eax, FUNC_NUM_INVALID);
@@ -4398,8 +4404,9 @@ do_create_truncate:
     }
 
     case UNLOCK_FILE_REGION_OLD: /* 0x0b */
-      Debug0(("Unlock file region (old)\n"));
-      break;
+      Debug0(("Unlock file region (old) not supported\n"));
+      SETWORD(&state->eax, FUNC_NUM_INVALID);
+      return FALSE;
 
     case PROCESS_TERMINATED: /* 0x22*/
       Debug0(("Process terminated PSP=%d\n", state->ds));
