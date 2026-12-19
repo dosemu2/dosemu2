@@ -195,6 +195,7 @@ static long vfat_ioctl = VFAT_IOCTL_READDIR_BOTH;
 int mfs_enabled = FALSE;
 
 static int emufs_loaded = FALSE;
+static int redver = -1;
 
 #define INSTALLATION_CHECK	0x0
 #define	REMOVE_DIRECTORY	0x1
@@ -359,8 +360,8 @@ static const char *redirector_op_to_str(uint8_t op) {
     "Commit file",
     "Read file",
     "Write file",
-    "Lock file region",
-    "Unlock file region",
+    "Lock / Unlock file region",
+    "Unlock file region (old)",
     "Get disk space",
     "Set file attributes (IFS)",
     "Set file attributes",
@@ -1720,7 +1721,7 @@ dos_fs_dev(struct vm86_regs *state)
     break;
 
   case DOS_SUBHELPER_MFS_REDIR_INIT: {
-    int redver = HI_BYTE_d(state->ebx);
+    redver = HI_BYTE_d(state->ebx);
     mfs_enabled = init_dos_offsets(redver);
     Debug0(("redver=%02d\n", redver));
   }
@@ -3546,7 +3547,7 @@ static int dos_fs_redirect(struct vm86_regs *state, char *stk)
 #endif
           assert(!locked);
           Debug0(("error, region already locked\n"));
-          SETWORD(&state->eax, ACCESS_DENIED);
+          SETWORD(&state->eax, FILE_LOCK_VIOLATION);
           return FALSE;
         }
         if (cnt1 != -1)
@@ -3648,7 +3649,7 @@ static int dos_fs_redirect(struct vm86_regs *state, char *stk)
 #endif
           assert(!locked);
           Debug0(("error, region already locked\n"));
-          SETWORD(&state->eax, ACCESS_DENIED);
+          SETWORD(&state->eax, FILE_LOCK_VIOLATION);
           return FALSE;
         }
         if (cnt1 != -1)
@@ -4328,8 +4329,7 @@ do_create_truncate:
     case LOCK_UNLOCK_FILE_REGION: { /* 0x0a */
       /* The following code only apply to DOS 4.0 and later */
       /* It manage both LOCK and UNLOCK */
-      /* I don't know how to find out from here which DOS is running */
-      int is_lock = !(state->ebx & 1);
+      int is_lock;
       int ret;
       struct LOCKREC {
         uint32_t offset, size;
@@ -4337,13 +4337,25 @@ do_create_truncate:
       const unsigned long mask = 0xC0000000;
       off_t start;
 
+      if (redver < REDVER_PC40) {
+        Debug0(("Lock file region (old) not supported\n"));
+        SETWORD(&state->eax, FUNC_NUM_INVALID);
+        return FALSE;
+      }
+
+      if ((state->ebx & 0xfe) != 0) {  /* only 0 Lock, 1 Unlock functions supported */
+        SETWORD(&state->eax, FUNC_NUM_INVALID);
+        return FALSE;
+      }
+      is_lock = !(state->ebx & 1);
+
       cnt = sft_fd(sft);
       if (cnt >= MAX_OPENED_FILES)
           return FALSE;
       f = &open_files[cnt];
 
-      Debug0(("lock requested, fd=%p, is_lock=%d, start=%lx, len=%lx\n",
-                      f->fd, is_lock, (long)pt->offset, (long)pt->size));
+      Debug0(("%s requested, fd=%p, start=%lx, len=%lx\n",
+          is_lock ? "Lock" : "Unlock", f->fd, (long)pt->offset, (long)pt->size));
 
       if (f->name == NULL) {
         Debug0(("file not found, corrupted sft?\n"));
@@ -4369,6 +4381,14 @@ do_create_truncate:
       if ((start & mask) != 0)
         start = (start & ~mask) | ((start & mask) >> 2);
 
+      /* error on attempt to unlock a region that this open file does not own */
+      if (!is_lock && !region_is_fully_owned(f->fd, start,
+          pt->size & ~mask, f->is_writable, f->mlemu_fds[1])) {
+        Debug0(("error, attempt to unlock a region not locked by this file\n"));
+        SETWORD(&state->eax, FILE_LOCK_VIOLATION);
+        return FALSE;
+      }
+
       ret = lock_file_region(f->fd, is_lock, start, pt->size & ~mask,
           f->is_writable, f->mlemu_fds[0]);
       if (ret == 0) {
@@ -4384,7 +4404,9 @@ do_create_truncate:
     }
 
     case UNLOCK_FILE_REGION_OLD: /* 0x0b */
-      Debug0(("Unlock file region\n"));
+      Debug0(("Unlock file region (old) not supported\n"));
+      SETWORD(&state->eax, FUNC_NUM_INVALID);
+      return FALSE;
       break;
 
     case PROCESS_TERMINATED: /* 0x22*/

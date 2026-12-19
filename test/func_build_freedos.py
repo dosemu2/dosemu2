@@ -12,7 +12,8 @@ def build_freedos(self):
     root = self.imagedir / 'kernel.git'
 
     try:
-        check_output(["git", "clone", "-q", "--depth=1", giturl, root], stderr=STDOUT)
+        check_output(["git", "clone", "-q", giturl, root], stderr=STDOUT)
+        check_output(["git", "checkout", "ke2046"], stderr=STDOUT, cwd=root)
         check_output(["git", "submodule", "update", "--init", "--recursive", "."], stderr=STDOUT, cwd=root)
     except CalledProcessError:
         self.skipTest("GIT repository problem")
