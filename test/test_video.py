@@ -20,10 +20,12 @@ from common_framework import main, main_setup
 
 from class_video_baseline import VideoBaselineTestCase
 from class_video_pel_panning import VgaPelPanningTestCase
+from class_video_vbe_mode_info import VbeModeInfoTestCase
 
 if __name__ == "__main__":
     cases = [
         VideoBaselineTestCase,
         VgaPelPanningTestCase,
+        VbeModeInfoTestCase,
     ]
     main(main_setup(cases))
