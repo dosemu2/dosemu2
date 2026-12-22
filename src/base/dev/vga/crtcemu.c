@@ -157,6 +157,33 @@ unsigned char CRTC_get_index(void)
 }
 
 
+/*
+ * The CRTC looks at the start address once a frame, at the vertical
+ * retrace, and until then goes on displaying from the old one.  Programs
+ * that scroll rely on it: they write the start address, wait for the
+ * retrace and write the pel panning that goes with it before it is over.
+ * So keep the old pair on the screen until the end of the retrace.
+ */
+static void set_display_start(unsigned start)
+{
+  hitimer_t t = GETusTIME(0);
+
+  if (vga.mode_class != GRAPH) {
+    vga.reconfig.mem = 1;
+  } else {
+    vgaemu_check_start(t);
+    if (!vga.crtc.start_pending) {
+      vga.crtc.scanout_start = vga.display_start;
+      vga.crtc.scanout_pan = vga.pel_pan;
+      /* in case the program does not look for the retrace, see
+       * vgaemu_vretrace() */
+      vga.crtc.start_due = t + VGA_FRAME_US + VGA_VRETRACE_US;
+      vga.crtc.start_pending = 1;
+    }
+  }
+  vga.display_start = start;
+}
+
 void CRTC_write_value(unsigned char data)
 {
 #define NEWBITS(a) (delta & (a))
@@ -236,16 +263,14 @@ void CRTC_write_value(unsigned char data)
     case 0x0c:		/* Start Address High */
       /* these shifts involving vga.crtc.addr_mode should really be rotations,
          depending on mode control bit 5 */
-      vga.display_start = (vga.crtc.data[0x0d] + (u << 8)) << vga.crtc.addr_mode;
+      set_display_start((vga.crtc.data[0x0d] + (u << 8)) << vga.crtc.addr_mode);
       crtc_deb("CRTC_write_value: Start Address = 0x%04x, high changed\n", vga.display_start);
-      vga.reconfig.mem = 1;
       break;
 
     case 0x0d:		/* Start Address Low */
-      vga.display_start = (u + (vga.crtc.data[0x0c] << 8)) << vga.crtc.addr_mode;
+      set_display_start((u + (vga.crtc.data[0x0c] << 8)) << vga.crtc.addr_mode);
       /* this shift should really be a rotation, depending on mode control bit 5 */
       crtc_deb("CRTC_write_value: Start Address = 0x%04x, low changed\n", vga.display_start);
-      vga.reconfig.mem = 1;
       break;
 
     case 0x0e:		/* Cursor Location High */

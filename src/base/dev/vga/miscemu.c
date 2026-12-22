@@ -326,8 +326,7 @@ unsigned char Misc_get_input_status_1(void)
   static int flip = 0;
   /* Timings are 'ballpark' guesses and may vary from mode to mode, but
      such accuracy is probably not important... I hope. (--adm) */
-  static int vvfreq = 17000;	/* 70 Hz - but the best we'll get with
-  				 * current PIC will be 50 Hz */
+  static int vvfreq = VGA_FRAME_US;
   hitimer_t t, tdiff;
   unsigned char retval;
 
@@ -351,13 +350,14 @@ unsigned char Misc_get_input_status_1(void)
   if(vretrace) {
     /* We're in 'display' mode and should return 0 in DE and VR */
     /* set display after 1ms from retrace start */
-    if(tdiff > 1000) vretrace = hretrace = 0;
+    if(tdiff > VGA_VRETRACE_US) vretrace = hretrace = 0;
   }
   else {
     /* set retrace on timeout */
     if(tdiff > vvfreq) {
       /* We're in vertical retrace?  If so, set VR and DE flags */
       vretrace = 0x09; t_vretrace = t;
+      vgaemu_vretrace(t);
     }
     else {
       /* The timer can't be relied upon for the very short intervals necessary
