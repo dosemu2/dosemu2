@@ -77,6 +77,13 @@ cat >&2 << EOF6
 EOF6
 python3 test/test_term.py
 
+cat >&2 << EOF7
+=====================================================
+=            Tests run on the video code            =
+=====================================================
+EOF7
+python3 test/test_video.py
+
 # This section here only runs for proving out test_comcom changes in PRs etc, the tests are
 # run for real in the Comcom64 repository
 if [ "${COMCOM_CHANGED}" = "true" ] ; then
@@ -96,13 +103,6 @@ EOF3
 EOF4
     env NO_FAILFAST=1 COPY_COMMAND_COM=/usr/share/comcom${VERSION}/comcom${VERSION}.exe test/test_comcom.py TestCase${VERSION}
 fi
-
-cat >&2 << EOF5
-=====================================================
-=      Tests run on the video mode registers        =
-=====================================================
-EOF5
-python3 test/test_vga_pel_panning.py
 
 for i in test_*.*.*.log ; do
   test -f $i || exit 0
