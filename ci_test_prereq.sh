@@ -22,6 +22,7 @@ sudo apt install -y \
   python3-pyte \
   mtools \
   ncurses-term \
+  xvfb \
   gcc-djgpp \
   djgpp-dev \
   qemu-system-common \

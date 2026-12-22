@@ -1141,7 +1141,7 @@ class VideoProbeTestCase(BaseTestCase):
         self.logfiles['log'][0].write_text(self.__class__.bootlog)
 
     def runProbe(self, source, config=DOSEMU_CONF_DEFAULT, until=None,
-                 timeout=VIDEO_RUN_TIMEOUT, env=None):
+                 timeout=VIDEO_RUN_TIMEOUT, env=None, interact=None):
         """Assemble `source`, boot it as command.com and hand back the pty.
 
         `until` says when the run is done; it is usually a predicate that
@@ -1149,6 +1149,9 @@ class VideoProbeTestCase(BaseTestCase):
         a screen nobody reads has nothing else to say.  A probe that stays
         put once it is finished, rather than exiting, keeps dosemu2 from
         starting it a second time over the screen the test is about.
+
+        `interact` is handed on to runDosemuRaw(), for a case that has to
+        look at the screen while the probe is still up.
         """
         self.mkcom_with_nasm("command", source)
 
@@ -1169,7 +1172,7 @@ class VideoProbeTestCase(BaseTestCase):
             e.update(env)
 
         raw = self.runDosemuRaw(("-S",), config=config, until=until,
-                                timeout=timeout, env=e)
+                                timeout=timeout, env=e, interact=interact)
         self.__class__.raw = raw
         self.__class__.bootlog = self.boot_log()
         self.relog()
@@ -1177,6 +1180,41 @@ class VideoProbeTestCase(BaseTestCase):
         if "initializing SDL plugin" not in self.__class__.bootlog:
             self.skipTest("this build has no SDL plugin")
         return raw
+
+    @staticmethod
+    def stopProcess(proc):
+        """SIGTERM, and SIGKILL if that was not enough."""
+        if proc is None or proc.poll() is not None:
+            return
+        proc.terminate()
+        try:
+            proc.wait(timeout=10)
+        except Exception:
+            proc.kill()
+            proc.wait()
+
+    def startXvfb(self, fbdir):
+        """An X server of its own, for a case that reads the real window.
+
+        The dummy driver draws nowhere, so a case that has to see the
+        picture runs SDL on an Xvfb that keeps its screen in `fbdir` as an
+        xwd dump.  Hands back the server and its display number, to be put
+        in the run's DISPLAY with SDL_VIDEODRIVER=x11 and stopped with
+        stopProcess().
+        """
+        for display in range(70, 100):
+            xvfb = Popen(["Xvfb", ":%d" % display, "-screen", "0",
+                          "800x600x24", "-fbdir", str(fbdir)],
+                         stdout=DEVNULL, stderr=DEVNULL, stdin=DEVNULL)
+            deadline = monotonic() + 10
+            while monotonic() < deadline:
+                if xvfb.poll() is not None:
+                    break
+                if (fbdir / "Xvfb_screen0").exists():
+                    return xvfb, display
+                sleep(0.2)
+            self.stopProcess(xvfb)
+        self.skipTest("Xvfb did not start")
 
     def fields(self, path):
         """The probe's report: one dict of `name=hex` pairs per line."""
