@@ -333,32 +333,96 @@ Bit8u xstart,Bit8u ystart,Bit8u cols,Bit8u nbcols,Bit8u cheight,Bit8u attr)
 }
 
 // --------------------------------------------------------------------------------------------
+/* The linear frame buffer is larger than the 64K window at 0xa000, so it
+ * is reached bank by bank through the sequencer map mask, the way
+ * write_gfx_char_lin() does it. */
+static Bit16u lin_bank(Bit32u off)
+{
+ Bit8u plane = off >> 16;
+
+ port_outw(VGAREG_SEQU_ADDRESS, ((1 << (plane + 8))) | 2);  // switch plane
+ return off & 0xffff;
+}
+
+/* Banks are switched behind the program's back, so give it its map mask,
+ * and with it its own bank, back afterwards. */
+static Bit8u lin_save_mask(void)
+{
+ port_outb(VGAREG_SEQU_ADDRESS, 2);
+ return port_inb(VGAREG_SEQU_DATA);
+}
+
+static void lin_restore_mask(Bit8u mask)
+{
+ port_outw(VGAREG_SEQU_ADDRESS, (mask << 8) | 2);
+}
+
+static unsigned lin_chunk(Bit32u off, unsigned len)
+{
+ unsigned left = 0x10000 - (off & 0xffff);
+
+ return len < left ? len : left;
+}
+
+static void lin_copy(Bit32u dest, Bit32u src, unsigned len)
+{
+ unsigned char buf[255 * 8];
+ unsigned n, done;
+
+ /* the two ends may be in different banks, so go through a buffer */
+ for (done = 0; done < len; done += n)
+  {
+   n = lin_chunk(src + done, len - done);
+   memcpy_2unix(buf + done, SEGOFF2LINEAR(0xa000, lin_bank(src + done)), n);
+  }
+ for (done = 0; done < len; done += n)
+  {
+   n = lin_chunk(dest + done, len - done);
+   memcpy_2dos(SEGOFF2LINEAR(0xa000, lin_bank(dest + done)), buf + done, n);
+  }
+}
+
+static void lin_fill(Bit32u dest, Bit8u attr, unsigned len)
+{
+ unsigned n, done;
+
+ for (done = 0; done < len; done += n)
+  {
+   n = lin_chunk(dest + done, len - done);
+   memsetb(0xa000, lin_bank(dest + done), attr, n);
+  }
+}
+
 static void vgamem_copy_lin(
 Bit8u xstart,Bit8u ysrc,Bit8u ydest,Bit8u cols,Bit8u nbcols,Bit8u cheight)
 {
- Bit16u src,dest;
+ Bit32u src,dest;
  Bit8u i;
 
- src=(ysrc*cheight*nbcols+xstart)*8;
- dest=(ydest*cheight*nbcols+xstart)*8;
+ src=((Bit32u)ysrc*cheight*nbcols+xstart)*8;
+ dest=((Bit32u)ydest*cheight*nbcols+xstart)*8;
+ Bit8u mask = lin_save_mask();
  for(i=0;i<cheight;i++)
   {
-    memcpyb(0xa000,dest+i*nbcols*8,0xa000,src+i*nbcols*8,cols*8);
+    lin_copy(dest+i*nbcols*8,src+i*nbcols*8,cols*8);
   }
+ lin_restore_mask(mask);
 }
 
 // --------------------------------------------------------------------------------------------
 static void vgamem_fill_lin(
 Bit8u xstart,Bit8u ystart,Bit8u cols,Bit8u rows,Bit8u nbcols,Bit8u cheight,Bit8u attr)
 {
- Bit16u dest;
- Bit8u i;
+ Bit32u dest;
+ unsigned i;
 
- dest=(ystart*cheight*nbcols+xstart)*8;
- for(i=0;i<cheight*rows;i++)
+ dest=((Bit32u)ystart*cheight*nbcols+xstart)*8;
+ Bit8u mask = lin_save_mask();
+ for(i=0;i<(unsigned)cheight*rows;i++)
   {
-   memsetb(0xa000,dest+i*nbcols*8,attr,cols*8);
+   lin_fill(dest+i*nbcols*8,attr,cols*8);
   }
+ lin_restore_mask(mask);
 }
 
 // --------------------------------------------------------------------------------------------
