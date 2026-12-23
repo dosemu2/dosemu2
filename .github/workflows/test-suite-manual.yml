@@ -27,6 +27,7 @@ on:
         type: choice
         options:
           - ubuntu-24.04
+          - ubuntu-26.04
 
 jobs:
   manual:

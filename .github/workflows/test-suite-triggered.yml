@@ -17,9 +17,23 @@ on:
 
 jobs:
   triggered:
-    name: "Test Suite (standard-${{ (github.event_name == 'push' && github.repository_owner == 'dosemu2' && github.ref_name == 'devel') && 'simple' || 'normal' }}-ubuntu-24.04)"
+    name: "Test Suite (standard-${{ matrix.runtype }}-${{ matrix.os }})"
+    strategy:
+      fail-fast: false
+      matrix:
+        # What to run: on a pull request, on devel, on any other branch.
+        # 24.04 has no SDL3, so the sdl3 plugin is tested on 26.04.
+        include: >-
+          ${{ fromJSON(
+            github.event_name == 'pull_request' &&
+              '[{"os": "ubuntu-24.04", "runtype": "normal"},
+                {"os": "ubuntu-26.04", "runtype": "simple"}]' ||
+            github.repository_owner == 'dosemu2' && github.ref_name == 'devel' &&
+              '[{"os": "ubuntu-24.04", "runtype": "simple"}]' ||
+              '[{"os": "ubuntu-24.04", "runtype": "normal"}]'
+          ) }}
     uses: ./.github/workflows/test-suite-worker.yml
     with:
       bldtype: 'standard'
-      runtype: ${{ (github.event_name == 'push' && github.repository_owner == 'dosemu2' && github.ref_name == 'devel') && 'simple' || 'normal' }}
-      os: 'ubuntu-24.04'
+      runtype: ${{ matrix.runtype }}
+      os: ${{ matrix.os }}
