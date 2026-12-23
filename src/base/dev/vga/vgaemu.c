@@ -281,6 +281,7 @@
 #include "cpu-emu.h"
 #include "kvm.h"
 #include "misc/smalloc.h"
+#include "timers.h"
 
 /* table with video mode definitions */
 #include "vgaemu_modelist.h"
@@ -1959,6 +1960,39 @@ void vga_emu_update_unlock(void)
   pthread_rwlock_unlock(&mode_mtx);
 }
 
+/* put the new start address on the screen if its time has come;
+ * needs vga_emu_update_lock() */
+void vgaemu_check_start(hitimer_t t)
+{
+  if (vga.crtc.start_pending && t >= vga.crtc.start_due) {
+    vga.crtc.start_pending = 0;
+    vga.reconfig.mem = 1;
+  }
+}
+
+/* the vertical retrace begins at t */
+void vgaemu_vretrace(hitimer_t t)
+{
+  if (!vga.crtc.start_pending)
+    return;
+  vga_emu_update_lock_wr();
+  vgaemu_check_start(t);
+  if (vga.crtc.start_pending)
+    vga.crtc.start_due = t + VGA_VRETRACE_US;
+  vga_emu_update_unlock();
+}
+
+/* where the picture on the screen starts, see set_display_start() */
+unsigned vgaemu_scanout_start(int *pan)
+{
+  if (vga.crtc.start_pending) {
+    *pan = vga.crtc.scanout_pan;
+    return vga.crtc.scanout_start;
+  }
+  *pan = __atomic_load_n(&vga.pel_pan, __ATOMIC_RELAXED);
+  return __atomic_load_n(&vga.display_start, __ATOMIC_RELAXED);
+}
+
 void vga_emu_prot_lock(void)
 {
   pthread_mutex_lock(&prot_mtx);
@@ -2341,6 +2375,7 @@ static int __vga_emu_setmode(int mode, vga_mode_info *vmi, int width,
   vga.latch[0] = vga.latch[1] = vga.latch[2] = vga.latch[3] = 0;
 
   vga.display_start = 0;
+  vga.crtc.start_pending = 0;
 
   if(i != vga.scan_len) {
     vga_msg("vga_emu_setmode: scan_len changed to %d\n", vga.scan_len);

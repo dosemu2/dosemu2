@@ -254,6 +254,12 @@ typedef struct {
 
 #define VGA_EMU_INST_EMU_COUNT 150
 
+/* length of a frame in us: 70 Hz - but the best we'll get with
+ * current PIC will be 50 Hz */
+#define VGA_FRAME_US 17000
+/* and of the vertical retrace in it */
+#define VGA_VRETRACE_US 1000
+
 typedef struct {
   unsigned base_page;			/* base address (in 4k) of mapping */
   unsigned first_page;			/* rel. page # in VGA memory of 1st mapped page */
@@ -339,6 +345,10 @@ typedef union {
 
 typedef struct {
   unsigned addr_mode;
+  int start_pending;			/* a new start address awaits the retrace */
+  hitimer_t start_due;			/* when it gets on the screen */
+  unsigned scanout_start;		/* what is on the screen until then */
+  int scanout_pan;
   unsigned cursor_location;
   cshape cursor_shape;
   unsigned line_compare;
@@ -495,6 +505,9 @@ int vga_emu_pre_init(void);
 int vga_emu_init(int src_modes, struct ColorSpaceDesc *);
 void vga_emu_done(void);
 int vga_emu_update(vga_emu_update_type *, unsigned, unsigned, int);
+void vgaemu_vretrace(hitimer_t t);
+void vgaemu_check_start(hitimer_t t);
+unsigned vgaemu_scanout_start(int *pan);
 void vga_emu_update_lock(void);
 void vga_emu_update_lock_wr(void);
 void vga_emu_update_unlock(void);

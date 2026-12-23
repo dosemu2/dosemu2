@@ -15,6 +15,7 @@
 #include "vgatext.h"
 #include "render.h"
 #include "video.h"
+#include "timers.h"
 #include "remap_priv.h"
 #include "render_priv.h"
 
@@ -501,10 +502,9 @@ static void update_graphics_screen(void)
 
   refresh_graphics_palette();
 
-  /* load display_start from CPU thread */
-  display_start = __atomic_load_n(&vga.display_start, __ATOMIC_RELAXED);
-  /* and the fine part of it, the horizontal pel panning */
-  pan = __atomic_load_n(&vga.pel_pan, __ATOMIC_RELAXED);
+  /* load display_start from CPU thread, and the fine part of it, the
+   * horizontal pel panning */
+  display_start = vgaemu_scanout_start(&pan);
   display_end = display_start + vga.scan_len * vga.height;
   if (vga.line_compare < vga.height) {
     unsigned wrap2 = display_start + vga.scan_len * vga.line_compare;
@@ -554,6 +554,7 @@ static void do_rend_gfx(void)
 {
   vga_emu_update_lock();
   pthread_rwlock_rdlock(&mode_mtx);
+  vgaemu_check_start(GETusTIME(0));
   if(vga.reconfig.mem || vga.reconfig.dac)
     modify_mode();
   switch (vga.mode_class) {
@@ -761,7 +762,8 @@ static int remap_mode(void)
 
 void render_blit(int x, int y, int width, int height)
 {
-  unsigned display_start = __atomic_load_n(&vga.display_start, __ATOMIC_RELAXED);
+  int pan;
+  unsigned display_start = vgaemu_scanout_start(&pan);
   int err = render_lock();
   if (err)
     return;
