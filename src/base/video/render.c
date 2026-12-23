@@ -517,7 +517,7 @@ static void update_graphics_screen(void)
 
   if (display_end > wrap) {
     unsigned bs = vga.mem.bank_pages * PAGE_SIZE;
-    unsigned start2 = ((display_end - 1) & ~(bs - 1)) * vga.mem.planes;
+    unsigned start2 = 0;
     int len = wrap - display_start;
     int rem = len % vga.scan_len;
     int align = 0;
@@ -525,6 +525,11 @@ static void update_graphics_screen(void)
        display_start close to the end of the video memory, and
        we need to wrap at 0xb0000
     */
+    /* But a picture that does not fit in a bank, as in the planar SVGA
+     * modes, goes on in the next one.
+     */
+    if (vga.line_compare >= vga.height && vga.scan_len * vga.height > bs)
+      start2 = ((display_end - 1) & ~(bs - 1)) * vga.mem.planes;
     /* XXX: we align to next line here because the remappers can
      * align to the beginning of the first line, accessing below
      * video memory start. Aligning to next line will give the
