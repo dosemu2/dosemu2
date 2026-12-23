@@ -979,8 +979,15 @@ static void SDL_change_mode(int x_res, int y_res, int w_x_res, int w_y_res)
     assert(pthread_equal(pthread_self(), dosemu_pthread_self));
   v_printf("SDL: using mode %dx%d %dx%d %d\n", x_res, y_res, w_x_res,
 	   w_y_res, SDL_csd.bits);
-  if (surface)
+  if (surface) {
+    /* Queued rectangles are views into the surface's pixels: draw them
+     * before it goes.  rects_mtx cannot be taken here, as the render thread
+     * holds it while waiting for the mode lock; it is not needed either:
+     * rects_rng is filled, and drained by the render thread, only under
+     * the mode lock, which we hold for writing. */
+    do_rend();
     SDL_DestroySurface(surface);
+  }
 
   /* all textures are protected with rend_mtx */
   pthread_mutex_lock(&rend_mtx);
