@@ -84,6 +84,13 @@ cat >&2 << EOF7
 EOF7
 python3 test/test_video.py
 
+cat >&2 << EOF5
+=====================================================
+=        Tests run on the SPICE remote display      =
+=====================================================
+EOF5
+python3 test/test_spice.py
+
 # This section here only runs for proving out test_comcom changes in PRs etc, the tests are
 # run for real in the Comcom64 repository
 if [ "${COMCOM_CHANGED}" = "true" ] ; then
