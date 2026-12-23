@@ -171,6 +171,9 @@ static int _SetSegProt_check(int ofs, unsigned long sel)
 	     */
 	    if ((wFlags & DF_CODE)&&(!(wFlags & DF_CREADABLE)))
 		    return EXCP0D_GPF;
+	    /* the stack has to be writable, which a code segment never is */
+	    if (ofs==Ofs_SS && ((wFlags & DF_CODE) || !(wFlags & DF_DWRITEABLE)))
+		    return EXCP0D_GPF;
 	}
 	return 0;
 }
