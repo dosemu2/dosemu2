@@ -331,6 +331,25 @@ start:
 msg:	db "INTBP OK",13,10,'$'
 """
 
+# INTBP_ASM with the interrupts off around its int 11h, so that a breakpoint
+# there stops with the client's IF clear, which is the one flag dosemu keeps
+# apart from the eflags of the cpu it runs the client on.
+CLI_INTBP_ASM = r"""
+	cpu 386
+	org 100h
+	bits 16
+start:
+	cli
+	int 11h			; where the breakpoint has to stop
+	sti
+	mov dx, msg
+	mov ah, 9
+	int 21h
+	mov ax, 4C00h
+	int 21h
+msg:	db "INTBP OK",13,10,'$'
+"""
+
 RE_CSIP_RM = re.compile(r"CS:IP=([0-9a-f]{4}):([0-9a-f]{4})")
 RE_CSIP_PM = re.compile(r"CS:EIP= ([0-9a-f]{4}):([0-9a-f]{8})")
 
@@ -1272,10 +1291,16 @@ class OurTestCase(BaseTestCase):
     def test_dosdebug_reg_as_value(self):
         """Dosdebug a register name used as a value"""
 
-        self.mkbat_testit("simple")
-        self.mkcom_with_nasm("simple", SIMPLE_ASM)
+        self.mkbat_testit("intbp")
+        self.mkcom_with_nasm("intbp", CLI_INTBP_ASM)
 
         def body(args):
+            # stop where the client has IF clear: a stop wherever the guest
+            # happens to be leaves it to chance which of IF it shows
+            self.dbgCmd("bpint 11")
+            self.dbgchild.sendline("g")
+            self.dbgWaitStop(pm=False, limit=40)
+            self.dbgCmd("bcint 11")
             out = ["regs=" + self.dbgCmd("r")]
             # a register name may be spelled with the size suffix a value
             # takes, which is not what decides the size of a register
@@ -1288,7 +1313,7 @@ class OurTestCase(BaseTestCase):
             out.append("narrow=" + self.dbgCmd("r32"))
             return " | ".join(out)
 
-        results = self.runWithDosdebug("testit.bat", body)
+        results = self.runWithDosdebug("testit.bat", body, timeout=60)
 
         self.assertNotIn('Timeout', results, results)
         regs = results.split("regs=")[1].split(" | ")[0]
@@ -1298,6 +1323,8 @@ class OurTestCase(BaseTestCase):
         with self.assertRegexSearch(r"FL=([0-9a-f]{8})", regs,
                                     "the registers say no flags") as m:
             fl = m.group(1)
+        self.assertFalse(int(fl, 16) & 0x200,
+                         "'r' shows IF where the client has it clear: " + results)
 
         sfx = results.split("sfx=")[1].split(" | ")[0]
         with self.assertRegexSearch(r"reg 'bx' changed to '0x([0-9a-f]+)'",

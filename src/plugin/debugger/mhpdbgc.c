@@ -2717,7 +2717,7 @@ static void mhp_regs(int argc, char *argv[])
    if (!reg32) {
     mhp_printf("AX=%04x  BX=%04x  CX=%04x  DX=%04x", LWORD(eax), LWORD(ebx), LWORD(ecx), LWORD(edx));
     mhp_printf("  SI=%04x  DI=%04x  SP=%04x  BP=%04x", LWORD(esi), LWORD(edi), LWORD(esp), LWORD(ebp));
-    mhp_printf("\nDS=%04x  ES=%04x  FS=%04x  GS=%04x  FL=%08x", SREG(ds), SREG(es), SREG(fs), SREG(gs), REG(eflags));
+    mhp_printf("\nDS=%04x  ES=%04x  FS=%04x  GS=%04x  FL=%08x", SREG(ds), SREG(es), SREG(fs), SREG(gs), get_FLAGS(REG(eflags)));
     mhp_printf("\nCS:IP=%04x:%04x       SS:SP=%04x:%04x\n", SREG(cs), LWORD(eip), SREG(ss), LWORD(esp));
    } else {
     mhp_r32();
