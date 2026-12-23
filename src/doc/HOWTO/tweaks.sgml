@@ -419,4 +419,23 @@ Apply the following patch to 7cities.exe:
 </sect2>
 </sect1>
 
+<sect1>
+<title>AV-8B Harrier Assault</title>
+<sect2>
+<title>
+Game hangs on the title or command centre screen.
+</title>
+<para>
+Solution: apply the following patch to flyx.exe and fly32.exe:
+<screen>
+00001AFF: 73 F9
+00001B00: 3D 90
+</screen>
+<ulink url="https://github.com/dosemu2/dosemu2/issues/1796#issuecomment-7973030056">
+see here for details
+</ulink>
+</para>
+</sect2>
+</sect1>
+
 </article>
