@@ -326,7 +326,8 @@ typedef struct {
  * All CRT Controller data.
  */
 
-#define CRTC_MAX_INDEX 0x18		/* 25 registers */
+#define CRTC_MAX_INDEX 0x6a		/* 25 VGA registers, up to the S3 bank */
+#define CRTC_S3_BANK 0x6a		/* S3: CPU address window position */
 
 typedef unsigned char byte;
 

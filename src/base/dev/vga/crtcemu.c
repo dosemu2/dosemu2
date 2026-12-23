@@ -322,6 +322,13 @@ void CRTC_write_value(unsigned char data)
       }
       break;
 
+    case CRTC_S3_BANK:	/* S3: CPU address window position */
+      crtc_deb("CRTC_write_value: S3 bank = 0x%02x\n", u & 0x7f);
+      vga_emu_switch_bank(u & 0x7f);
+      /* 7 bits of it, and only a bank that is there */
+      vga.crtc.data[ind] = vga.mem.bank & 0x7f;
+      break;
+
     default:
       crtc_deb("CRTC_write_value: crtc[0x%02x] = 0x%02x (ignored)\n", ind, u);
   }

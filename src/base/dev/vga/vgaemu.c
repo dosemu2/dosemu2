@@ -1988,6 +1988,9 @@ void vga_emu_prot_unlock(void)
 int vgaemu_switch_plane(unsigned plane)
 {
   vga.mem.write_plane = vga.mem.read_plane = plane;
+  /* a plane moves the 64K window off the bank: the S3 bank register reads
+   * back where the window is, so that writing the bank moves it back */
+  vga.crtc.data[CRTC_S3_BANK] = (plane ? plane : vga.mem.bank) & 0x7f;
 
   if(vgaemu_map_bank()) {
     vga_msg("vgaemu_switch_plane: failed to access plane %u\n", plane);
@@ -2025,6 +2028,8 @@ int vga_emu_switch_bank(unsigned bank)
 
   vga.mem.bank = bank;
   vga.mem.write_plane = vga.mem.read_plane = 0;
+  /* whoever switched it, the S3 bank register reads back the bank */
+  vga.crtc.data[CRTC_S3_BANK] = bank & 0x7f;
 
   if(vgaemu_map_bank()) {
     vga_msg("vga_emu_switch_bank: failed to access bank %u\n", bank);
