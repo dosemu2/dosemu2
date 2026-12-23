@@ -12,7 +12,7 @@
 #      chmod 0440 /etc/sudoers.d/dosemu
 
 if [ "$1" = "setup" ] ; then
-	ip tuntap add mode tap tap0
+	ip tuntap add mode tap tap0 user "${SUDO_UID:-0}"
 	brctl addif virbr0 tap0
 	ifconfig tap0 promisc up
 

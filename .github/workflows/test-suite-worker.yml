@@ -37,6 +37,11 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+    # The 26.04 image asks apt for amd64v3 packages only, and not every PPA has
+    # them all.  apt.conf is read last, so this wins over apt.conf.d.
+    - name: Use the plain amd64 packages
+      run: echo '#clear APT::Architecture-Variants;' | sudo tee -a /etc/apt/apt.conf
+
     - name: Information
       run: |
         #
