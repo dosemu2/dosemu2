@@ -2,14 +2,14 @@
 
 set -e
 
+. ./ci_packages.sh
+
 if [ "${BLDTYPE}" = "packaged" ] ; then
   echo "Adding dosemu2 PPA..."
-  sudo add-apt-repository -y -c main -c main/debug ppa:dosemu2/ppa
-  sudo apt install -y \
-    dosemu2 \
-    dosemu2-dbgsym \
-    fdpp \
-    fdpp-dbgsym
+  add_ppa -c main -c main/debug ppa:dosemu2/ppa
+  update_index
+  # shellcheck disable=SC2086
+  sudo apt-get install -y ${DOSEMU_PACKAGES}
   exit 0
 fi
 
@@ -37,8 +37,8 @@ git clone --depth 1 --no-single-branch https://github.com/dosemu2/fdpp.git ${LOC
 
   echo "Configuring PPAs..."
   # Install the build dependancies based FDPP's debian/control file
-  sudo add-apt-repository ppa:stsp-0/thunk-gen
-  sudo apt update -q
+  add_ppa ppa:stsp-0/thunk-gen
+  update_index
   mk-build-deps --install --root-cmd sudo
 
   make
@@ -46,7 +46,8 @@ git clone --depth 1 --no-single-branch https://github.com/dosemu2/fdpp.git ${LOC
 )
 
 # Install the build dependancies based Dosemu's debian/control file
-sudo add-apt-repository -y -c main -c main/debug ppa:dosemu2/ppa
+add_ppa -c main -c main/debug ppa:dosemu2/ppa
+update_index
 mk-build-deps --install --root-cmd sudo
 sudo apt remove -y fdpp
 

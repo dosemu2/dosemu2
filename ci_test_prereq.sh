@@ -2,45 +2,18 @@
 
 set -e
 
+. ./ci_packages.sh
+
 # Ensure the test-binaries link points to ~/cache
 [ -h "test-binaries" ] || ln -s "${HOME}"/cache "test-binaries"
 
 echo "Configuring PPAs..."
-sudo add-apt-repository -y ppa:jwt27/djgpp-toolchain
-sudo add-apt-repository -y ppa:stsp-0/gcc-ia16
-sudo apt update -q
+add_ppa ppa:jwt27/djgpp-toolchain
+add_ppa ppa:stsp-0/gcc-ia16
+update_index
 
-sudo apt install -y \
-  libaa-bin \
-  acl \
-  comcom32 \
-  comcom64 \
-  cpu-checker \
-  nasm \
-  python3-cpuinfo \
-  python3-pexpect \
-  python3-pyte \
-  mtools \
-  ncurses-term \
-  xvfb \
-  gcc-djgpp \
-  djgpp-dev \
-  qemu-system-common \
-  gdb \
-  valgrind \
-  gcc-ia16-elf \
-  libi86-ia16-elf \
-  libi86-testsuite-ia16-elf \
-  gcc-multilib \
-  dos2unix \
-  genisoimage \
-  bridge-utils \
-  libvirt-daemon \
-  libvirt-daemon-system
-
-sudo apt install -y \
-  dj64-dbgsym \
-  djdev64-dbgsym
+# shellcheck disable=SC2086
+sudo apt-get install -y ${TEST_PACKAGES}
 
 # The terminal tests read blink and the bright colours off pyte's cells,
 # which pyte only reports from 0.8.2 on, and 24.04 packages 0.8.0.  Step in

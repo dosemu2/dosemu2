@@ -31,8 +31,37 @@ jobs:
         parts="$(./ci_test.sh --list-parts)"
         echo "parts=${parts}" >> "${GITHUB_OUTPUT}"
 
+  # Launchpad is often too busy to answer, so ask it only here, and give what
+  # the parts have to install to them as files
+  packages:
+    runs-on: ${{ inputs.os }}
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v6
+
+    # The 26.04 image asks apt for amd64v3 packages only, and not every PPA has
+    # them all.  apt.conf is read last, so this wins over apt.conf.d.
+    - name: Use the plain amd64 packages
+      run: echo '#clear APT::Architecture-Variants;' | sudo tee -a /etc/apt/apt.conf
+
+    - name: Download the packages
+      env:
+        BLDTYPE: ${{ inputs.bldtype }}
+      run: ./ci_packages.sh fetch
+
+    - name: Upload the packages
+      uses: actions/upload-artifact@v6
+      with:
+        name: packages-${{ format('{0}-{1}-{2}', inputs.bldtype, inputs.runtype, inputs.os) }}
+        path: ci-packages.tar
+        compression-level: 0
+        retention-days: 7
+        if-no-files-found: error
+        overwrite: true
+
   worker:
-    needs: plan
+    needs: [plan, packages]
     name: worker (${{ matrix.part }})
     runs-on: ${{ inputs.os }}
     strategy:
@@ -106,6 +135,14 @@ jobs:
         echo "::group::KVM permissions"
         getfacl -p /dev/kvm
         echo "::endgroup::"
+
+    - name: Get the packages
+      uses: actions/download-artifact@v7
+      with:
+        name: packages-${{ format('{0}-{1}-{2}', inputs.bldtype, inputs.runtype, inputs.os) }}
+
+    - name: Unpack the packages
+      run: ./ci_packages.sh unpack
 
     - name: Package install
       run: ./ci_prereq.sh
