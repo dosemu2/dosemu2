@@ -66,13 +66,20 @@ fi
 
 set +e
 
+# Run a test script and remember if it failed. The exit status also tells of a
+# failure that left no logfile, like one in setUpClass() or in an import.
+FAILED=0
+run() {
+  "$@" || FAILED=1
+}
+
 test_processor() {
 cat >&2 << EOF
 =====================================================
 =      Tests run on emulated CPU, KVM and VM86      =
 =====================================================
 EOF
-env NO_FAILFAST=1 python3 test/test_processor.py
+run env NO_FAILFAST=1 python3 test/test_processor.py
 }
 
 test_dosemu() {
@@ -83,7 +90,7 @@ cat >&2 << EOF2
 EOF2
 
 for i in ${TESTCASES} ; do
-  want "${i}" && python3 test/test_dosemu.py "${i}"
+  want "${i}" && run python3 test/test_dosemu.py "${i}"
 done
 }
 
@@ -96,10 +103,10 @@ EOFDBG
 
 case "${RUNTYPE}" in
   "full"|"normal")
-    python3 test/test_dosdebug.py PPDOSGITTestCase FRDOS130TestCase
+    run python3 test/test_dosdebug.py PPDOSGITTestCase FRDOS130TestCase
     ;;
   "simple")
-    python3 test/test_dosdebug.py PPDOSGITTestCase
+    run python3 test/test_dosdebug.py PPDOSGITTestCase
     ;;
 esac
 
@@ -108,14 +115,14 @@ cat >&2 << EOF6
 =      Tests run on the terminal rendering          =
 =====================================================
 EOF6
-python3 test/test_term.py
+run python3 test/test_term.py
 
 cat >&2 << EOF7
 =====================================================
 =            Tests run on the video code            =
 =====================================================
 EOF7
-python3 test/test_video.py
+run python3 test/test_video.py
 
 # This section here only runs for proving out test_comcom changes in PRs etc, the tests are
 # run for real in the Comcom64 repository
@@ -126,7 +133,7 @@ if [ "${COMCOM_CHANGED}" = "true" ] ; then
 =              Tests run on Comcom${VERSION}                =
 =====================================================
 EOF3
-    env NO_FAILFAST=1 COPY_COMMAND_COM=/usr/share/comcom${VERSION}/comcom${VERSION}.exe test/test_comcom.py TestCase${VERSION}
+    run env NO_FAILFAST=1 COPY_COMMAND_COM=/usr/share/comcom${VERSION}/comcom${VERSION}.exe test/test_comcom.py TestCase${VERSION}
 
     VERSION=64
     cat >&2 << EOF4
@@ -134,7 +141,7 @@ EOF3
 =              Tests run on Comcom${VERSION}                =
 =====================================================
 EOF4
-    env NO_FAILFAST=1 COPY_COMMAND_COM=/usr/share/comcom${VERSION}/comcom${VERSION}.exe test/test_comcom.py TestCase${VERSION}
+    run env NO_FAILFAST=1 COPY_COMMAND_COM=/usr/share/comcom${VERSION}/comcom${VERSION}.exe test/test_comcom.py TestCase${VERSION}
 fi
 }
 
@@ -143,8 +150,10 @@ want others && test_processor
 want others && test_others
 
 for i in test_*.*.*.log ; do
-  test -f $i || exit 0
+  test -f $i && FAILED=1
 done
+
+[ "${FAILED}" = "0" ] && exit 0
 
 # If we get here, then we've failed so copy various system logs, give them
 # a name that is picked up by the artefact uploaded.
