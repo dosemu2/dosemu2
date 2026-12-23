@@ -1,8 +1,5 @@
 def memory_xms_pm16(self):
-    self.mkfile("testit.bat", """\
-c:\\xmspm16
-rem end
-""", newline="\r\n")
+    self.mkbat_testit("xmspm16")
 
     # A 16-bit DPMI client calling XMS function 0Bh through the protected
     # mode entry point of int 2Fh AX=4310h. With handle 0 the upper half of

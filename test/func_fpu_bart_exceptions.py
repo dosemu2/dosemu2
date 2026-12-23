@@ -14,10 +14,7 @@ def fpu_bart_exceptions_fpex(self):
     config = DOSEMU_CONF_DEFAULT
     config += f"""$_cpu_vm = "{cpu_vm}"\n"""
 
-    self.mkfile("testit.bat", """\
-c:\\fpex
-rem end
-""", newline="\r\n")
+    self.mkbat_testit("fpex")
 
     # compile sources
     self.mkexe_with_watcom("fpex", r"""
@@ -93,10 +90,7 @@ def fpu_bart_exceptions_fpexes(self):
     config = DOSEMU_CONF_DEFAULT
     config += f"""$_cpu_vm = "{cpu_vm}"\n"""
 
-    self.mkfile("testit.bat", """\
-c:\\fpexes
-rem end
-""", newline="\r\n")
+    self.mkbat_testit("fpexes")
 
     self.mkcom_with_nasm("fpexes", r"""
 org 100h

@@ -16,10 +16,7 @@ def memory_ems_borland(self):
         b'\xb8\x0d\x1c\x90')
     ])
 
-    self.mkfile("testit.bat", """\
-c:\\emstest
-rem end
-""", newline="\r\n")
+    self.mkbat_testit("emstest")
 
     results = self.runDosemu("testit.bat", timeout=40)
 

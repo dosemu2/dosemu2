@@ -8,11 +8,6 @@ from common_framework import DOSEMU_CONF_DEFAULT
 # for the host to get wrong.
 EMU_CONF = DOSEMU_CONF_DEFAULT + '$_cpu_vm_dpmi = "emulated"\n'
 
-BATCHFILE = """\
-c:\\%s
-rem end
-"""
-
 
 def memory_dpmi_pm_stack(self):
     """When a client is interrupted between "mov ss" and "mov esp", SS is
@@ -34,7 +29,7 @@ def memory_dpmi_pm_stack(self):
     handler from a timer tick, which made the test depend on a tick
     arriving during a spin loop."""
 
-    self.mkfile("testit.bat", BATCHFILE % 'pmstklim', newline="\r\n")
+    self.mkbat_testit("pmstklim")
 
     self.mkcom_with_nasm("pmstklim", r"""
 bits 16

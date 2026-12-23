@@ -7,10 +7,7 @@ def pktdriver_api(self):
     be tested by bouncing an ARP request off the gateway (10.0.2.2)
     without needing an external network or a tap device."""
 
-    self.mkfile("testit.bat", """\
-c:\\pkttest
-rem end
-""", newline="\r\n")
+    self.mkbat_testit("pkttest")
 
     self.mkcom_with_nasm("pkttest", r"""
 ; Packet driver conformance test for the dosemu2 built-in driver.

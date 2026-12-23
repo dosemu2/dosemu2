@@ -9,11 +9,6 @@ from common_framework import DOSEMU_CONF_DEFAULT
 EMU_CONF = DOSEMU_CONF_DEFAULT + '$_cpu_vm_dpmi = "emulated"\n'
 NATIVE_CONF = DOSEMU_CONF_DEFAULT + '$_cpu_vm_dpmi = "native"\n'
 
-BATCHFILE = """\
-c:\\%s
-rem end
-"""
-
 
 def memory_dpmi_int_stack(self):
     """A software interrupt whose vector the client hooked itself is
@@ -27,7 +22,7 @@ def memory_dpmi_int_stack(self):
     executes int 78h. A signature buffer sits exactly where the frame
     would land."""
 
-    self.mkfile("testit.bat", BATCHFILE % 'intstklm', newline="\r\n")
+    self.mkbat_testit("intstklm")
 
     self.mkcom_with_nasm("intstklm", r"""
 bits 16
@@ -229,7 +224,7 @@ def memory_dpmi_iret_stack(self):
     The client below leaves a frame pointing at a label it should never
     reach, so that both outcomes are visible rather than only the crash."""
 
-    self.mkfile("testit.bat", BATCHFILE % 'iretstkl', newline="\r\n")
+    self.mkbat_testit("iretstkl")
 
     self.mkcom_with_nasm("iretstkl", r"""
 bits 16

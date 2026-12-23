@@ -112,10 +112,7 @@ rem end
 
     else:
         # Standard FPU tests that produce PASS / FAIL
-        self.mkfile("testit.bat", """\
-c:\\fputest
-rem end
-""", newline="\r\n")
+        self.mkbat_testit("fputest")
         results = self.runDosemu("testit.bat", config=config)
 
         try:

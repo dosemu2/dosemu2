@@ -3,10 +3,7 @@
 def memory_dpmi_reinit_pool(self):
     """DPMI_REINIT reports the private data pool and moves it on request."""
 
-    self.mkfile("testit.bat", """\
-c:\\rpool
-rem end
-""", newline="\r\n")
+    self.mkbat_testit("rpool")
 
     self.mkexe_with_djgpp("rpool", r"""
 #include <dpmi.h>

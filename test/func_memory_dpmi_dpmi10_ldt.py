@@ -1,15 +1,10 @@
-BATCHFILE = """\
-c:\\%s
-rem end
-"""
-
 def memory_dpmi_dpmi10_ldt(self):
 
 # Note: Not sure if I need this
     if 'FDPP' in self.version:
         self.mkfile("userhook.sys", """DOS=HIGH\n""", newline="\r\n")
 
-    self.mkfile("testit.bat", BATCHFILE % 'dpmi1ldt primary', newline="\r\n")
+    self.mkbat_testit("dpmi1ldt primary")
 
     self.mkexe_with_djgpp("dpmi1ldt", r"""
 #include <dos.h>
