@@ -1,15 +1,10 @@
-BATCHFILE = """\
-c:\\%s
-rem end
-"""
-
 def memory_xms(self):
 
 # Note: Not sure if I need this
     if 'FDPP' in self.version:
         self.mkfile("userhook.sys", """DOS=HIGH\n""", newline="\r\n")
 
-    self.mkfile("testit.bat", BATCHFILE % 'xmstest', newline="\r\n")
+    self.mkbat_testit("xmstest")
 
     self.mkexe_with_djgpp("xmstest", r"""
 #include <stdio.h>

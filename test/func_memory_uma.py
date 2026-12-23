@@ -1,11 +1,6 @@
-BATCHFILE = """\
-c:\\%s
-rem end
-"""
-
 def memory_uma_strategy(self):
 
-    self.mkfile("testit.bat", BATCHFILE % 'umastrat', newline="\r\n")
+    self.mkbat_testit("umastrat")
 
     self.mkexe_with_djgpp("umastrat", r"""\
 #include <stdio.h>

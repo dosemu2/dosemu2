@@ -1,10 +1,5 @@
 from common_framework import DOSEMU_CONF_DEFAULT
 
-BATCHFILE = """\
-c:\\%s
-rem end
-"""
-
 EMU_CONF = DOSEMU_CONF_DEFAULT + '$_cpu_vm_dpmi = "emulated"\n'
 
 
@@ -13,7 +8,7 @@ def memory_dpmi_code_ss(self):
     A dos extender can rely on that: FlashTek's fills its default interrupt
     handlers with "push cs; pop ss" and serves them from the #GP."""
 
-    self.mkfile("testit.bat", BATCHFILE % 'codess', newline="\r\n")
+    self.mkbat_testit("codess")
 
     self.mkexe_with_djgpp("codess", r"""
 #include <stdio.h>

@@ -1,8 +1,3 @@
-BATCHFILE = """\
-c:\\%s
-rem end
-"""
-
 from common_framework import DOSEMU_CONF_DEFAULT
 
 EMU_CONF = DOSEMU_CONF_DEFAULT + '$_cpu_vm_dpmi = "emulated"\n'
@@ -14,7 +9,7 @@ def memory_dpmi_nullseg(self):
     and lets such an access run into unmapped memory, so make sure that
     still reaches the client as an exception instead of killing the host."""
 
-    self.mkfile("testit.bat", BATCHFILE % 'nullseg', newline="\r\n")
+    self.mkbat_testit("nullseg")
 
     self.mkexe_with_djgpp("nullseg", r"""
 #include <stdio.h>

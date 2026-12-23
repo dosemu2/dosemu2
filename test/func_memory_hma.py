@@ -1,14 +1,9 @@
-BATCHFILE = """\
-c:\\%s
-rem end
-"""
-
 def memory_hma_freespace(self):
 
     if 'FDPP' in self.version:
         self.mkfile("userhook.sys", """DOS=HIGH\n""", newline="\r\n")
 
-    self.mkfile("testit.bat", BATCHFILE % 'hmaspace', newline="\r\n")
+    self.mkbat_testit("hmaspace")
 
     self.mkcom_with_ia16("hmaspace", r"""
 
@@ -57,7 +52,7 @@ def memory_hma_alloc(self):
     if 'FDPP' in self.version:
         self.mkfile("userhook.sys", """DOS=HIGH\n""", newline="\r\n")
 
-    self.mkfile("testit.bat", BATCHFILE % 'hmaalloc', newline="\r\n")
+    self.mkbat_testit("hmaalloc")
 
     self.mkcom_with_ia16("hmaalloc", r"""
 
@@ -110,7 +105,7 @@ def memory_hma_alloc3(self):
     if 'FDPP' in self.version:
         self.mkfile("userhook.sys", """DOS=HIGH\n""", newline="\r\n")
 
-    self.mkfile("testit.bat", BATCHFILE % 'hmaalloc', newline="\r\n")
+    self.mkbat_testit("hmaalloc")
 
     self.mkcom_with_ia16("hmaalloc", r"""
 
@@ -356,7 +351,7 @@ def memory_hma_chain(self):
     if 'FDPP' in self.version:
         self.mkfile("userhook.sys", """DOS=HIGH\n""", newline="\r\n")
 
-    self.mkfile("testit.bat", BATCHFILE % 'hmachain', newline="\r\n")
+    self.mkbat_testit("hmachain")
 
     self.mkcom_with_ia16("hmachain", r"""
 
@@ -435,7 +430,7 @@ def memory_hma_a20(self):
     if 'FDPP' in self.version:
         self.mkfile("userhook.sys", """DOS=HIGH\n""", newline="\r\n")
 
-    self.mkfile("testit.bat", BATCHFILE % 'hmaa20', newline="\r\n")
+    self.mkbat_testit("hmaa20")
 
     self.mkcom_with_ia16("hmaa20", r"""
 

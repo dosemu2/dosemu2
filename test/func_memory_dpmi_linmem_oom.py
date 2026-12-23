@@ -1,9 +1,3 @@
-BATCHFILE = """\
-c:\\%s
-rem end
-"""
-
-
 def memory_dpmi_linmem_oom(self):
     """DPMI 1.0 linear memory is taken out of the space below $_dpmi_base
     and is page aligned. Asking for exactly the space that is left has to
@@ -15,7 +9,7 @@ def memory_dpmi_linmem_oom(self):
     the free space is granted, and a request that really is too big is
     refused without taking the host with it."""
 
-    self.mkfile("testit.bat", BATCHFILE % 'linoom', newline="\r\n")
+    self.mkbat_testit("linoom")
 
     self.mkexe_with_djgpp("linoom", r"""
 #include <stdio.h>

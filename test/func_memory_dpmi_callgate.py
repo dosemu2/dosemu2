@@ -1,16 +1,11 @@
 import re
 
-BATCHFILE = """\
-c:\\%s
-rem end
-"""
-
 
 def memory_dpmi_callgate(self):
     """A client that writes a call gate into its LDT alias has to get a
     working gate: a far call through it enters the code the gate names."""
 
-    self.mkfile("testit.bat", BATCHFILE % 'callgate', newline="\r\n")
+    self.mkbat_testit("callgate")
 
     self.mkexe_with_djgpp("callgate", r"""
 #include <dpmi.h>

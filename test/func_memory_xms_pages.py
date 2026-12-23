@@ -1,12 +1,6 @@
-BATCHFILE = """\
-c:\\%s
-rem end
-"""
-
-
 def memory_xms_pages(self):
 
-    self.mkfile("testit.bat", BATCHFILE % 'xmspage', newline="\r\n")
+    self.mkbat_testit("xmspage")
 
     self.mkexe_with_djgpp("xmspage", r"""
 #include <stdio.h>
