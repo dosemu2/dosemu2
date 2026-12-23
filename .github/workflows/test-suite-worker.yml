@@ -213,5 +213,13 @@ jobs:
         separate-directories: true
         delete-merged: true
 
+    # If a part failed, "Re-run failed jobs" still needs them
+    - name: Delete the packages
+      if: ${{ needs.worker.result == 'success' }}
+      uses: geekyeggo/delete-artifact@v6
+      with:
+        name: packages-${{ format('{0}-{1}-{2}', inputs.bldtype, inputs.runtype, inputs.os) }}
+        failOnError: false
+
     - name: Check that every part passed
       run: test "${{ needs.worker.result }}" = "success"
