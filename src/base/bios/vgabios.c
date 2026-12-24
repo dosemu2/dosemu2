@@ -334,13 +334,26 @@ Bit8u xstart,Bit8u ystart,Bit8u cols,Bit8u nbcols,Bit8u cheight,Bit8u attr)
 
 // --------------------------------------------------------------------------------------------
 /* The linear frame buffer is larger than the 64K window at 0xa000, so it
- * is reached bank by bank through the sequencer map mask, the way
- * write_gfx_char_lin() does it. */
+ * is reached bank by bank.  The map mask selects the bank, as on any VGA,
+ * but it has room for 8 banks only; a frame that does not fit in them is
+ * reached through the S3 bank register, CR6A, instead.  The choice is made
+ * by the size of the frame, so that one mode always uses the same one. */
+static int lin_cr6a(void)
+{
+ Bit32u size = (Bit32u)read_bda_word(BIOSMEM_NB_COLS) * 8 *
+     (read_bda_byte(BIOSMEM_NB_ROWS) + 1) * read_bda_byte(BIOSMEM_CHAR_HEIGHT);
+
+ return size > 8 * 0x10000;
+}
+
 static Bit16u lin_bank(Bit32u off)
 {
- Bit8u plane = off >> 16;
+ Bit16u crtc_addr = read_bda_word(BIOSMEM_CRTC_ADDRESS);
 
- port_outw(VGAREG_SEQU_ADDRESS, ((1 << (plane + 8))) | 2);  // switch plane
+ if (lin_cr6a())
+   port_outw(crtc_addr, ((off >> 16) << 8) | 0x6a);
+ else
+   port_outw(VGAREG_SEQU_ADDRESS, (1 << ((off >> 16) + 8)) | 2);
  return off & 0xffff;
 }
 
@@ -757,7 +770,7 @@ static void write_gfx_char_lin(Bit16u vstart,Bit8u car,Bit8u attr,
  fdata = dosaddr_to_unixaddr(IVEC(0x43));
  addr=xcurs*8+ycurs*nbcols*8*cheight+vstart;
  plane = addr >> 16;
- port_outw(VGAREG_SEQU_ADDRESS, ((1 << (plane + 8))) | 2);  // switch plane
+ lin_bank(addr);
  src = car * cheight;
  for(i=0;i<cheight;i++)
   {
@@ -765,7 +778,7 @@ static void write_gfx_char_lin(Bit16u vstart,Bit8u car,Bit8u attr,
    if (dest & ~0xffff)
     {
      plane++;
-     port_outw(VGAREG_SEQU_ADDRESS, ((1 << (plane + 8))) | 2);  // switch plane
+     lin_bank((Bit32u)plane << 16);
      dest -= 0x10000;
     }
    mask = 0x80;
