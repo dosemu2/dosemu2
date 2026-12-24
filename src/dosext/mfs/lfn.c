@@ -73,10 +73,28 @@ static int get_redirection_root1(int drive, char *presourceStr,
 	return ret;
 }
 
+/* Find handles are shared by all LFN servers in the int21 chain,
+ * so ours carry a flag and the drive: (1 << 15) | (drive << 8) | idx */
+#define DIRHANDLE_FLAG 0x8000
+
+static int dirhandle_encode(int idx, int drive)
+{
+	return DIRHANDLE_FLAG | (drive << 8) | idx;
+}
+
+static int dirhandle_decode(unsigned handle)
+{
+	int idx = handle & 0xff;
+	if (!(handle & DIRHANDLE_FLAG) || idx >= MAX_OPEN_DIRS ||
+	    !lfndirs[idx] || lfndirs[idx]->drive != ((handle >> 8) & 0x7f))
+		return -1;
+	return idx;
+}
+
 static int close_dirhandle(int handle)
 {
 	struct lfndir *dir;
-	if (handle < MAX_OPEN_DIRS && lfndirs[handle]) {
+	if (handle >= 0 && handle < MAX_OPEN_DIRS && lfndirs[handle]) {
 		dir = lfndirs[handle];
 		if (dir->dir) dos_closedir(dir->dir);
 		free(dir);
@@ -993,7 +1011,7 @@ static int mfs_lfn_(void)
 			d_printf("LFN: get volume label: %s\n", lfn);
 			lfndirs[dirhandle] = dir;
 			dir->dir = NULL;
-			_AX = dirhandle;
+			_AX = dirhandle_encode(dirhandle, drive);
 			_CX = 0;
 			return 1;
 		}
@@ -1010,7 +1028,7 @@ static int mfs_lfn_(void)
 			d_printf("LFN: get device: %s\n", slash);
 			lfndirs[dirhandle] = dir;
 			dir->dir = NULL;
-			_AX = dirhandle;
+			_AX = dirhandle_encode(dirhandle, drive);
 			_CX = 0;
 			return 1;
 		}
@@ -1027,8 +1045,10 @@ static int mfs_lfn_(void)
 	case 0x4f: /* find next */
 	case 0xa2:
 	{
-		if (_AL != 0x4e && _BX < MAX_OPEN_DIRS) {
-			dirhandle = _BX;
+		if (_AL != 0x4e) {
+			dirhandle = dirhandle_decode(_BX);
+			if (dirhandle < 0)
+				return 0;
 			dir = lfndirs[dirhandle];
 		}
 		if (dir == NULL)
@@ -1048,7 +1068,7 @@ static int mfs_lfn_(void)
 		if (_AL != 0x4e)
 			_AX = 0x4f00 + dirhandle;
 		else
-			_AX = dirhandle;
+			_AX = dirhandle_encode(dirhandle, dir->drive);
 		_CX = 0;
 		break;
 	}
@@ -1162,7 +1182,7 @@ static int mfs_lfn_(void)
 		break;
 	case 0xa1: /* findclose */
 		d_printf("LFN: findclose %x\n", _BX);
-		return close_dirhandle(_BX);
+		return close_dirhandle(dirhandle_decode(_BX));
 	case 0xa6: /* get file info by handle */
 		fake_call_to(LFN_HELPER_SEG, LFN_A6_HELPER_OFF);
 		break;

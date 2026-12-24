@@ -37,6 +37,7 @@ from func_fcb import (fcb_delete_common, fcb_find_common, fcb_read, fcb_read_alt
 from func_floppy import floppy_img, floppy_vfs
 from func_ioctl import drv_removable
 from func_lfn_support import lfn_support
+from func_lfn_find_handle import lfn_find_handle
 from func_lfn_voln_info import lfn_voln_info
 from func_lfs_disk_info import lfs_disk_info
 from func_label_create import (label_create, label_create_on_lfns,
@@ -193,6 +194,11 @@ class OurTestCase(BaseTestCase):
     def test_lfn_fat_support_off(self):
         """LFN FAT Support Off"""
         lfn_support(self, "FAT", "off")
+
+    @mark(['mfstest', 'lfntest'])
+    def test_lfn_mfs_find_handle(self):
+        """LFN MFS find handle carries drive"""
+        lfn_find_handle(self)
 
     @mark('labeltest')
     def test_fat_bpb_set_fstype_dinfo(self):
