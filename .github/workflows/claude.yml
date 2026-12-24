@@ -35,6 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: write
       issues: write
       pull-requests: write
     env:
@@ -99,3 +100,18 @@ jobs:
             -H "anthropic-beta: experimental-cc-routine-2026-04-01" \
             -H "Content-Type: application/json" \
             --data-binary @-
+
+      # GitHub can't hide them, and every comment adds one to the list.
+      # The logs of the failed ones tell which calls were lost.
+      - name: Delete the older runs
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          actions="repos/$GITHUB_REPOSITORY/actions"
+          gh api "$actions/workflows/claude.yml/runs?status=completed&per_page=100" \
+            --jq '
+              .workflow_runs[] | select(.conclusion | IN("failure", "timed_out") | not) | .id' |
+          while read -r id; do
+            gh api -X DELETE "$actions/runs/$id" || true
+          done
