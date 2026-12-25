@@ -166,22 +166,12 @@ unsigned char CRTC_get_index(void)
  */
 static void set_display_start(unsigned start)
 {
-  hitimer_t t = GETusTIME(0);
-
   if (vga.mode_class != GRAPH) {
     vga.reconfig.mem = 1;
+    vga.display_start = start;
   } else {
-    vgaemu_check_start(t);
-    if (!vga.crtc.start_pending) {
-      vga.crtc.scanout_start = vga.display_start;
-      vga.crtc.scanout_pan = vga.pel_pan;
-      /* in case the program does not look for the retrace, see
-       * vgaemu_vretrace() */
-      vga.crtc.start_due = t + VGA_FRAME_US + VGA_VRETRACE_US;
-      vga.crtc.start_pending = 1;
-    }
+    vgaemu_set_start(start, GETusTIME(0));
   }
-  vga.display_start = start;
 }
 
 void CRTC_write_value(unsigned char data)

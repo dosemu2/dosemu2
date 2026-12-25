@@ -311,6 +311,8 @@ static void vgaemu_adjust_instremu(int value);
 
 static Bit32u rasterop(Bit32u value);
 static pthread_mutex_t prot_mtx = PTHREAD_MUTEX_INITIALIZER;
+/* protects the display start, the pel panning and their scanout copies */
+static pthread_mutex_t start_mtx = PTHREAD_MUTEX_INITIALIZER;
 static pthread_rwlock_t mode_mtx = PTHREAD_RWLOCK_INITIALIZER;
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
@@ -1960,37 +1962,103 @@ void vga_emu_update_unlock(void)
   pthread_rwlock_unlock(&mode_mtx);
 }
 
-/* put the new start address on the screen if its time has come;
- * needs vga_emu_update_lock() */
-void vgaemu_check_start(hitimer_t t)
+/* needs start_mtx */
+static void show_new_start(void)
 {
-  if (vga.crtc.start_pending && t >= vga.crtc.start_due) {
-    vga.crtc.start_pending = 0;
-    vga.reconfig.mem = 1;
+  vga.crtc.start_state = START_SHOWN;
+  vga.reconfig.mem = 1;
+}
+
+/* needs start_mtx */
+static void check_start(hitimer_t t)
+{
+  if (vga.crtc.start_state != START_SHOWN && t >= vga.crtc.start_due) {
+    show_new_start();
+    vga.crtc.pan_follows = 0;
   }
 }
 
-/* the vertical retrace begins at t */
+/*
+ * How long to wait for the program, which normally does its next step after
+ * us microseconds.  If it wrote the pel panning after the previous retrace,
+ * give it much longer to do so again: it can lose the CPU at any point, and
+ * the new start address would then be shown with the old panning.
+ */
+static hitimer_t start_wait(hitimer_t us)
+{
+  return vga.crtc.pan_follows ? VGA_PAN_WAIT_US : us;
+}
+
+/* put the new start address on the screen if its time has come */
+void vgaemu_check_start(hitimer_t t)
+{
+  pthread_mutex_lock(&start_mtx);
+  check_start(t);
+  pthread_mutex_unlock(&start_mtx);
+}
+
+/* the program writes a new start address at t */
+void vgaemu_set_start(unsigned start, hitimer_t t)
+{
+  pthread_mutex_lock(&start_mtx);
+  check_start(t);
+  if (vga.crtc.start_state == START_LATCHED) {
+    /* the program is done with the previous one, and wrote no panning */
+    show_new_start();
+    vga.crtc.pan_follows = 0;
+  }
+  if (vga.crtc.start_state == START_SHOWN) {
+    vga.crtc.scanout_start = vga.display_start;
+    vga.crtc.scanout_pan = vga.pel_pan;
+    /* in case the program does not look for the retrace */
+    vga.crtc.start_due = t + start_wait(VGA_FRAME_US + VGA_VRETRACE_US);
+    vga.crtc.start_state = START_WRITTEN;
+  }
+  vga.display_start = start;
+  pthread_mutex_unlock(&start_mtx);
+}
+
+/* the program writes the pel panning at t */
+void vgaemu_set_pan(int pan, hitimer_t t)
+{
+  pthread_mutex_lock(&start_mtx);
+  check_start(t);
+  vga.pel_pan = pan;
+  if (vga.crtc.start_state == START_LATCHED) {
+    /* this is what the new start address was waiting for */
+    show_new_start();
+    vga.crtc.pan_follows = 1;
+  }
+  pthread_mutex_unlock(&start_mtx);
+}
+
+/* the program sees the vertical retrace begin at t */
 void vgaemu_vretrace(hitimer_t t)
 {
-  if (!vga.crtc.start_pending)
-    return;
-  vga_emu_update_lock_wr();
-  vgaemu_check_start(t);
-  if (vga.crtc.start_pending)
-    vga.crtc.start_due = t + VGA_VRETRACE_US;
-  vga_emu_update_unlock();
+  pthread_mutex_lock(&start_mtx);
+  check_start(t);
+  if (vga.crtc.start_state == START_WRITTEN) {
+    vga.crtc.start_state = START_LATCHED;
+    vga.crtc.start_due = t + start_wait(VGA_VRETRACE_US);
+  }
+  pthread_mutex_unlock(&start_mtx);
 }
 
 /* where the picture on the screen starts, see set_display_start() */
 unsigned vgaemu_scanout_start(int *pan)
 {
-  if (vga.crtc.start_pending) {
+  unsigned start;
+
+  pthread_mutex_lock(&start_mtx);
+  if (vga.crtc.start_state != START_SHOWN) {
     *pan = vga.crtc.scanout_pan;
-    return vga.crtc.scanout_start;
+    start = vga.crtc.scanout_start;
+  } else {
+    *pan = vga.pel_pan;
+    start = vga.display_start;
   }
-  *pan = __atomic_load_n(&vga.pel_pan, __ATOMIC_RELAXED);
-  return __atomic_load_n(&vga.display_start, __ATOMIC_RELAXED);
+  pthread_mutex_unlock(&start_mtx);
+  return start;
 }
 
 void vga_emu_prot_lock(void)
@@ -2375,7 +2443,8 @@ static int __vga_emu_setmode(int mode, vga_mode_info *vmi, int width,
   vga.latch[0] = vga.latch[1] = vga.latch[2] = vga.latch[3] = 0;
 
   vga.display_start = 0;
-  vga.crtc.start_pending = 0;
+  vga.crtc.start_state = START_SHOWN;
+  vga.crtc.pan_follows = 0;
 
   if(i != vga.scan_len) {
     vga_msg("vga_emu_setmode: scan_len changed to %d\n", vga.scan_len);
