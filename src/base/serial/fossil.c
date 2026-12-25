@@ -294,9 +294,8 @@ void fossil_int14(int num)
 
   /* Write character (without wait) */
   case 0x0b:
-    /* hope fifo doesn't overflow */
-    if (FIFO_ENABLED(num) || (com[num].LSR & UART_LSR_THRE)) {
-      write_char(num, LO(ax));
+    if ((FIFO_ENABLED(num) || (com[num].LSR & UART_LSR_THRE)) &&
+        write_char(num, LO(ax)) == 0) {
       LWORD(eax) = 1;
     #if SER_DEBUG_FOSSIL_RW
       s_printf("SER%d: FOSSIL 0x0b: Write char 0x%02x, return AX=%d\n", num, LO(ax), 1);
@@ -343,7 +342,8 @@ void fossil_int14(int num)
     for (n = 0; n < len; n++) {
       if (!FIFO_ENABLED(num) && !(com[num].LSR & UART_LSR_THRE))
         break;
-      write_char(num, p[n]);
+      if (write_char(num, p[n]) != 0)
+        break;
     }
     LWORD(eax) = n;
     #if SER_DEBUG_FOSSIL_RW

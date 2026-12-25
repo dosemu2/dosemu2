@@ -80,6 +80,7 @@ from func_findfile import (mfs_findfile_ufs_lfn, mfs_findfile_ufs_sfn,
                            mfs_findfile_vfat_linux_mounted_lfn, mfs_findfile_vfat_linux_mounted_sfn,
                            sfn_findfirst)
 from func_serial import (serial_simple_read_echo, serial_simple_write_file,
+                         serial_fossil_block_write,
                          lpt_simple_write_pipe)
 from func_truename import (mfs_truename_ufs_lfn, mfs_truename_ufs_sfn, mfs_truename_vfat_linux_mounted_lfn,
                            mfs_truename_vfat_linux_mounted_sfn, sfn_truename)
@@ -893,6 +894,11 @@ class OurTestCase(BaseTestCase):
     def test_serial_simple_write_file(self):
         """Serial Simple Write File"""
         serial_simple_write_file(self)
+
+    @mark('serialtest')
+    def test_serial_fossil_block_write(self):
+        """Serial FOSSIL block write"""
+        serial_fossil_block_write(self)
 
     # Obviously not a serial device, but may as well group together
     @mark('serialtest')

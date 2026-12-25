@@ -128,11 +128,15 @@ int int14(void)
     const int timeout = 10;
     const int scale = 0x10000;
     int i = 1;
+    int sent = 0;
     hitimer_t end_time = GETtickTIME(0) + timeout * scale;
     s_printf("SER%d: INT14 0x1: Write char 0x%x\n",num,LO(ax));
 #if 1
     while (GETtickTIME(0) < end_time) {
+      /* the driver can be full even when THRE is set */
       if (read_LSR(num) & UART_LSR_THRE)
+        sent = (write_char(num, LO(ax)) == 0);	/* Transmit character */
+      if (sent)
         break;
       s_printf("SER%d: INT14 0x1: Wait for xmit, %i\n", num, i);
       i++;
@@ -141,8 +145,9 @@ int int14(void)
       clear_IF();
     }
 #endif
-    if (FIFO_ENABLED(num) || (read_LSR(num) & UART_LSR_THRE)) {
-      write_char(num, LO(ax));		/* Transmit character */
+    if (!sent && FIFO_ENABLED(num))
+      sent = (write_char(num, LO(ax)) == 0);
+    if (sent) {
       HI(ax) = read_LSR(num) & ~0x80;	/* Character was sent */
     } else {
       s_printf("SER%d: INT14 TX overrun\n",num);

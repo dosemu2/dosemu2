@@ -222,7 +222,7 @@ static int serm_brkctl(com_t *c, int flag)
 
 static ssize_t serm_write(com_t *c, char *buf, size_t len)
 {
-  return 0;
+  return len;	/* the mouse ignores what it is sent */
 }
 
 static int serm_dtr(com_t *c, int flag)
