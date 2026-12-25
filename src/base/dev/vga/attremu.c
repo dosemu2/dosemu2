@@ -107,6 +107,7 @@
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 #include "emu.h"
 #include "vgaemu.h"
+#include "timers.h"
 
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
@@ -356,7 +357,7 @@ void Attr_write_value(unsigned char data)
       if(i == ATTR_HOR_PAN) {
         /* the fine part of the display start; only the planar modes
          * honour it, and there it counts single pixels */
-        vga.pel_pan = data & 7;
+        vgaemu_set_pan(data & 7, GETusTIME(0));
         dirty_all_video_pages();
       }
       /* bits: 0x04 - line graphics copy 8th->9th column...    */
