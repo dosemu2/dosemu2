@@ -32,6 +32,7 @@ Build-Depends:
     libseccomp-dev,
     libglib2.0-dev,
     libsearpc-dev,
+    meson,
     pkg-config,
     fdpp-dev,
     djdev64-dev,

@@ -15,6 +15,8 @@ building and installing dosemu2 from sources
     - SDL >= 3.0.0.
     - libslirp >= 4.1.0 recommended for networking
     - json-c >= 0.13 recommended
+    - modemu2k >= 0.2.5 for the vmodem serial driver, or meson >= 0.56.0
+      and ninja to build it from the git submodule
     - development libraries: Xext, slang, gpm, alsa, fluidsynth,
       ladspa, libao can be used when available.
 
@@ -25,7 +27,22 @@ recommended systems.
 1. Compile
 --------------------------------------------------------------------------
 
-First you should run:
+The vmodem serial driver needs modemu2k 0.2.5 or newer. If your
+distribution has a package for it, install that, including its
+development files, and go to autogen.sh below. You do not need meson,
+ninja or the submodule.
+
+Otherwise, dosemu2 can build modemu2k from a git submodule. Without
+modemu2k, dosemu2 builds without vmodem.
+
+To install meson and ninja, see:
+https://mesonbuild.com/Getting-meson.html
+
+To get the submodule, run:
+
+git submodule update --init
+
+Then run:
 
 ./autogen.sh
 
