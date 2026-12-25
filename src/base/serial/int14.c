@@ -141,7 +141,7 @@ int int14(void)
       clear_IF();
     }
 #endif
-    if (FIFO_ENABLED(num) || (read_LSR(num) & UART_LSR_THRE)) {
+    if (read_LSR(num) & UART_LSR_THRE) {
       write_char(num, LO(ax));		/* Transmit character */
       HI(ax) = read_LSR(num) & ~0x80;	/* Character was sent */
     } else {
