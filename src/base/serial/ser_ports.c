@@ -267,8 +267,9 @@ get_lsr(int num)
  * The end result is that the character is put into the THR or the
  * transmit FIFO. (or receive fifo if in Loopback test mode)
  * [num = port, val = character to transmit]
+ * Returns -1 if there was no room for the character, 0 otherwise.
  */
-static void put_tx(int num, char val)
+static int put_tx(int num, char val)
 {
   int rtrn;
 #if 0
@@ -327,25 +328,29 @@ static void put_tx(int num, char val)
         serial_int_engine(num, RX_INTR);	/* Update interrupt status */
       }
     }
-    return;
+    return 0;
   }
   /* Else, not in loopback mode */
 
   if (!FIFO_ENABLED(num) && !(com[num].LSR & UART_LSR_THRE)) {
     s_printf("SER%d: ERROR: TX overrun\n", num);
     /* no indication bit for this??? */
-    return;
+    return -1;
   }
 
   rtrn = serial_write(num, &val, 1);
   if (rtrn != 1) {				/* Did transmit fail? */
-    s_printf("SER%d: write failed! %s\n", num, strerror(errno)); 		/* Set overflow flag */
+    s_printf("SER%d: write failed! %s\n", num,
+        rtrn == 0 ? "no room" : strerror(errno));		/* Set overflow flag */
   } else {
     com[num].LSR &= ~(UART_LSR_THRE | UART_LSR_TEMT);		/* THR full */
     com[num].tx_cnt++;
   }
 
   transmit_engine(num);
+  /* Only a full driver (0) is reported. After an error (-1) the port may
+   * never accept data again, and DOS programs would retry forever. */
+  return rtrn == 0 ? -1 : 0;
 }
 
 
@@ -661,11 +666,13 @@ do_serial_in(int num, ioport_t address)
  * is an I/O address such as 0x3F8 (the base port address of COM1).
  * [num = abritary port number for serial line, address = I/O port address,
  * val = value to write to I/O port address]
+ * Returns -1 if there was no room to transmit the character, 0 otherwise.
  * DANG_END_FUNCTION
  */
 int
 do_serial_out(int num, ioport_t address, int val)
 {
+  int ret = 0;
 
   /* delayed open happens here */
   if (!com[num].opened)
@@ -687,7 +694,7 @@ do_serial_out(int num, ioport_t address, int val)
         else
           s_printf("SER%d: Transmit 0x%x\n",num,val);
       }
-      put_tx(num, val);		/* else, Transmit character (write to THR) */
+      ret = put_tx(num, val);	/* else, Transmit character (write to THR) */
     }
     break;
 
@@ -756,5 +763,5 @@ do_serial_out(int num, ioport_t address, int val)
 
   serial_int_engine(num, 0);		/* Update interrupt status */
 
-  return 0;
+  return ret;
 }
