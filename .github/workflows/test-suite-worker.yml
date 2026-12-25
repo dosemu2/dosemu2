@@ -13,8 +13,61 @@ on:
         type: string
 
 jobs:
-  worker:
+  # ci_test.sh knows how the tests are split, here is just a job per part
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.parts.outputs.parts }}
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v6
+
+    - name: List the parts
+      id: parts
+      env:
+        RUNTYPE: ${{ inputs.runtype }}
+      run: |
+        parts="$(./ci_test.sh --list-parts)"
+        echo "parts=${parts}" >> "${GITHUB_OUTPUT}"
+
+  # Launchpad is often too busy to answer, so ask it only here, and give what
+  # the parts have to install to them as files
+  packages:
     runs-on: ${{ inputs.os }}
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v6
+
+    # The 26.04 image asks apt for amd64v3 packages only, and not every PPA has
+    # them all.  apt.conf is read last, so this wins over apt.conf.d.
+    - name: Use the plain amd64 packages
+      run: echo '#clear APT::Architecture-Variants;' | sudo tee -a /etc/apt/apt.conf
+
+    - name: Download the packages
+      env:
+        BLDTYPE: ${{ inputs.bldtype }}
+      run: ./ci_packages.sh fetch
+
+    - name: Upload the packages
+      uses: actions/upload-artifact@v6
+      with:
+        name: packages-${{ format('{0}-{1}-{2}', inputs.bldtype, inputs.runtype, inputs.os) }}
+        path: ci-packages.tar
+        compression-level: 0
+        retention-days: 7
+        if-no-files-found: error
+        overwrite: true
+
+  worker:
+    needs: [plan, packages]
+    name: worker (${{ matrix.part }})
+    runs-on: ${{ inputs.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
 
     steps:
     - name: Checkout
@@ -83,6 +136,14 @@ jobs:
         getfacl -p /dev/kvm
         echo "::endgroup::"
 
+    - name: Get the packages
+      uses: actions/download-artifact@v7
+      with:
+        name: packages-${{ format('{0}-{1}-{2}', inputs.bldtype, inputs.runtype, inputs.os) }}
+
+    - name: Unpack the packages
+      run: ./ci_packages.sh unpack
+
     - name: Package install
       run: ./ci_prereq.sh
 
@@ -125,11 +186,40 @@ jobs:
         OS: ${{ inputs.os }}
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
         COMCOM_CHANGED: ${{ github.event_name == 'push' || steps.comcom.outputs.waschanged }}
-      run: ./ci_test.sh
+      run: ./ci_test.sh "${{ matrix.part }}"
 
     - name: Upload failure logs
       if: ${{ always() && (steps.test.outcome == 'failure') }}
       uses: actions/upload-artifact@v6
       with:
-        name: failure-logs-${{ format('{0}-{1}-{2}', inputs.bldtype, inputs.runtype, inputs.os) }}
+        name: failure-logs-${{ format('{0}-{1}-{2}', inputs.bldtype, inputs.runtype, inputs.os) }}-${{ matrix.part }}
         path: test_*
+
+  # The overall pass or fail, with the logs of all the parts in one artifact
+  result:
+    needs: worker
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Collect failure logs
+      if: ${{ needs.worker.result == 'failure' }}
+      # There are none if it was not the tests that failed
+      continue-on-error: true
+      uses: actions/upload-artifact/merge@v6
+      with:
+        name: failure-logs-${{ format('{0}-{1}-{2}', inputs.bldtype, inputs.runtype, inputs.os) }}
+        pattern: failure-logs-${{ format('{0}-{1}-{2}', inputs.bldtype, inputs.runtype, inputs.os) }}-*
+        separate-directories: true
+        delete-merged: true
+
+    # If a part failed, "Re-run failed jobs" still needs them
+    - name: Delete the packages
+      if: ${{ needs.worker.result == 'success' }}
+      uses: geekyeggo/delete-artifact@v6
+      with:
+        name: packages-${{ format('{0}-{1}-{2}', inputs.bldtype, inputs.runtype, inputs.os) }}
+        failOnError: false
+
+    - name: Check that every part passed
+      run: test "${{ needs.worker.result }}" = "success"
