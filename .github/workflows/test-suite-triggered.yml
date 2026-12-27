@@ -17,7 +17,7 @@ on:
 
 jobs:
   triggered:
-    name: "Test Suite (standard-${{ matrix.runtype }}-${{ matrix.os }})"
+    name: "standard-${{ matrix.runtype }}-${{ matrix.os }}"
     strategy:
       fail-fast: false
       matrix:
