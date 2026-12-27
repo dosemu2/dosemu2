@@ -1,12 +1,15 @@
 from common_framework import DOSEMU_CONF_DEFAULT
 
-EMU_CONF = DOSEMU_CONF_DEFAULT + '$_cpu_vm_dpmi = "emulated"\n'
 
-
-def memory_dpmi_code_ss(self):
+def memory_dpmi_code_ss(self, cpuemu):
     """A code segment is not writable, so loading one into ss is a #GP.
     A dos extender can rely on that: FlashTek's fills its default interrupt
     handlers with "push cs; pop ss" and serves them from the #GP."""
+
+    try:
+        cpuemu = {'jit':0, 'interpreter':1}[cpuemu]
+    except KeyError:
+        raise ValueError(f"invalid cpuemu value '{cpuemu}'") from None
 
     self.mkbat_testit("codess")
 
@@ -42,10 +45,12 @@ int main(void)
 }
 """)
 
-    for cpuemu in ('0', '1'):   # jit, interpreter
-        with self.subTest(cpuemu=cpuemu):
-            results = self.runDosemu("testit.bat", timeout=20,
-                config=EMU_CONF + '$_cpuemu = (%s)\n' % cpuemu)
+    config = DOSEMU_CONF_DEFAULT
+    config += f"""\
+$_cpu_vm_dpmi = "emulated"
+$_cpuemu = ({cpuemu})
+"""
+    results = self.runDosemu("testit.bat", config=config, timeout=20)
 
-            self.assertNotIn("FAIL:", results)
-            self.assertIn("Test OK", results)
+    self.assertNotIn("FAIL:", results)
+    self.assertIn("Test OK", results)
