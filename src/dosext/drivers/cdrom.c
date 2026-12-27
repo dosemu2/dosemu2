@@ -338,13 +338,13 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 	    dos_transfer_buf = SEGOFF2LINEAR(SREG(ds), LWORD(esi));
 	}
 
-	if (*CALC_PTR(req_buf, MSCD_READ_ADRESSING, u_char) == 1) {
+	if (*CALC_PTR(req_buf, MSCD_READ_ADRESSING, Bit8u) == 1) {
 	    cdrom_msf.cdmsf_min0 =
-		*CALC_PTR(req_buf, MSCD_READ_STARTSECTOR + 2, u_char);
+		*CALC_PTR(req_buf, MSCD_READ_STARTSECTOR + 2, Bit8u);
 	    cdrom_msf.cdmsf_sec0 =
-		*CALC_PTR(req_buf, MSCD_READ_STARTSECTOR + 1, u_char);
+		*CALC_PTR(req_buf, MSCD_READ_STARTSECTOR + 1, Bit8u);
 	    cdrom_msf.cdmsf_frame0 =
-		*CALC_PTR(req_buf, MSCD_READ_STARTSECTOR + 0, u_char);
+		*CALC_PTR(req_buf, MSCD_READ_STARTSECTOR + 0, Bit8u);
 	    Sector =
 		cdrom_msf.cdmsf_min0 * 60 * 75 +
 		cdrom_msf.cdmsf_sec0 * 75 + cdrom_msf.cdmsf_frame0 - 150;
@@ -353,7 +353,7 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 	}
 
 	C_printf("CDROM: reading sector %#x (fmt %d)\n", Sector,
-		 *CALC_PTR(req_buf, MSCD_READ_ADRESSING, u_char));
+		 *CALC_PTR(req_buf, MSCD_READ_ADRESSING, Bit8u));
 	if ((off_t) - 1 ==
 	    lseek(cdrom_fd, Sector * CD_FRAMESIZE, SEEK_SET)) {
 	    HI(ax) = (errno == EINVAL ? 0x08 : 0x0F);
@@ -361,7 +361,7 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 	    LO(ax) = 1;
 	} else {
 	    n = *CALC_PTR(req_buf, MSCD_READ_NUMSECTORS,
-			  u_short) * CD_FRAMESIZE;
+			  Bit16u) * CD_FRAMESIZE;
 	    if (transfer_buf == NULL) {
 		n = dos_read_posix(cdrom_fd, dos_transfer_buf, n);
 	    } else {
@@ -377,7 +377,7 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 		    LO(ax) = 1;
 		} else {
 		    n = *CALC_PTR(req_buf, MSCD_READ_NUMSECTORS,
-				  u_short) * CD_FRAMESIZE;
+				  Bit16u) * CD_FRAMESIZE;
 		    if (transfer_buf == NULL)
 			n = dos_read_posix(cdrom_fd, dos_transfer_buf, n);
 		    else
@@ -388,7 +388,7 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 			    ("CDROM: sector read (to %p, len %#x) failed: %s\n",
 			     transfer_buf, *CALC_PTR(req_buf,
 						     MSCD_READ_NUMSECTORS,
-						     u_short) *
+						     Bit16u) *
 			     CD_FRAMESIZE, strerror(errno));
 			LO(ax) = 1;
 		    } else
@@ -397,10 +397,10 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 	    }
 	    if (n !=
 		*CALC_PTR(req_buf, MSCD_READ_NUMSECTORS,
-			  u_short) * CD_FRAMESIZE) {
+			  Bit16u) * CD_FRAMESIZE) {
 		C_printf("CDROM: sector read len %#x got %#x\n",
 			 *CALC_PTR(req_buf, MSCD_READ_NUMSECTORS,
-				   u_short) * CD_FRAMESIZE, n);
+				   Bit16u) * CD_FRAMESIZE, n);
 		LO(ax) = 1;
 		HI(ax) = 0x0F;
 	    } else {
@@ -424,13 +424,13 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 	break;
     case 0x04:			/* play */
 	req_buf = SEG_ADR((unsigned char *), es, di);
-	if (*CALC_PTR(req_buf, MSCD_PLAY_ADRESSING, u_char) == 1) {
+	if (*CALC_PTR(req_buf, MSCD_PLAY_ADRESSING, Bit8u) == 1) {
 	    cdrom_msf.cdmsf_min0 =
-		*CALC_PTR(req_buf, MSCD_PLAY_STARTSECTOR + 2, u_char);
+		*CALC_PTR(req_buf, MSCD_PLAY_STARTSECTOR + 2, Bit8u);
 	    cdrom_msf.cdmsf_sec0 =
-		*CALC_PTR(req_buf, MSCD_PLAY_STARTSECTOR + 1, u_char);
+		*CALC_PTR(req_buf, MSCD_PLAY_STARTSECTOR + 1, Bit8u);
 	    cdrom_msf.cdmsf_frame0 =
-		*CALC_PTR(req_buf, MSCD_PLAY_STARTSECTOR + 0, u_char);
+		*CALC_PTR(req_buf, MSCD_PLAY_STARTSECTOR + 0, Bit8u);
 	    Sector_plus_150 =
 		cdrom_msf.cdmsf_min0 * 60 * 75 +
 		cdrom_msf.cdmsf_sec0 * 75 + cdrom_msf.cdmsf_frame0;
@@ -507,18 +507,18 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 	    HI(ax) = 1;
 
 	req_buf = SEG_ADR((unsigned char *), ds, si);
-	if (*CALC_PTR(req_buf, MSCD_LOCH_ADRESSING, u_char) == 0) {
+	if (*CALC_PTR(req_buf, MSCD_LOCH_ADRESSING, Bit8u) == 0) {
 	    *CALC_PTR(req_buf, MSCD_LOCH_LOCATION, Bit32u)
 		= cdrom_subchnl.cdsc_absaddr.msf.minute * 60 * 75
 		+ cdrom_subchnl.cdsc_absaddr.msf.second * 75
 		+ cdrom_subchnl.cdsc_absaddr.msf.frame - 150;
 	} else {		/* red book addressing */
-	    *CALC_PTR(req_buf, MSCD_LOCH_LOCATION + 3, u_char) = 0;
-	    *CALC_PTR(req_buf, MSCD_LOCH_LOCATION + 2, u_char) =
+	    *CALC_PTR(req_buf, MSCD_LOCH_LOCATION + 3, Bit8u) = 0;
+	    *CALC_PTR(req_buf, MSCD_LOCH_LOCATION + 2, Bit8u) =
 		cdrom_subchnl.cdsc_absaddr.msf.minute;
-	    *CALC_PTR(req_buf, MSCD_LOCH_LOCATION + 1, u_char) =
+	    *CALC_PTR(req_buf, MSCD_LOCH_LOCATION + 1, Bit8u) =
 		cdrom_subchnl.cdsc_absaddr.msf.second;
-	    *CALC_PTR(req_buf, MSCD_LOCH_LOCATION + 0, u_char) =
+	    *CALC_PTR(req_buf, MSCD_LOCH_LOCATION + 0, Bit8u) =
 		cdrom_subchnl.cdsc_absaddr.msf.frame;
 	}
 	break;
@@ -609,25 +609,25 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 
 	req_buf = SEG_ADR((unsigned char *), ds, si);
 	cdrom_volctrl.channel0 =
-	    *CALC_PTR(req_buf, MSCD_CTRL_VOLUME0, u_char);
+	    *CALC_PTR(req_buf, MSCD_CTRL_VOLUME0, Bit8u);
 	cdrom_volctrl.channel1 =
-	    *CALC_PTR(req_buf, MSCD_CTRL_VOLUME1, u_char);
+	    *CALC_PTR(req_buf, MSCD_CTRL_VOLUME1, Bit8u);
 	cdrom_volctrl.channel2 =
-	    *CALC_PTR(req_buf, MSCD_CTRL_VOLUME2, u_char);
+	    *CALC_PTR(req_buf, MSCD_CTRL_VOLUME2, Bit8u);
 	cdrom_volctrl.channel3 =
-	    *CALC_PTR(req_buf, MSCD_CTRL_VOLUME3, u_char);
+	    *CALC_PTR(req_buf, MSCD_CTRL_VOLUME3, Bit8u);
 	audio_status.volume0 = cdrom_volctrl.channel0;
 	audio_status.volume1 = cdrom_volctrl.channel1;
 	audio_status.volume2 = cdrom_volctrl.channel2;
 	audio_status.volume3 = cdrom_volctrl.channel3;
 	audio_status.outchan0 =
-	    *CALC_PTR(req_buf, MSCD_CTRL_VOLUME0 - 1, u_char);
+	    *CALC_PTR(req_buf, MSCD_CTRL_VOLUME0 - 1, Bit8u);
 	audio_status.outchan1 =
-	    *CALC_PTR(req_buf, MSCD_CTRL_VOLUME1 - 1, u_char);
+	    *CALC_PTR(req_buf, MSCD_CTRL_VOLUME1 - 1, Bit8u);
 	audio_status.outchan2 =
-	    *CALC_PTR(req_buf, MSCD_CTRL_VOLUME2 - 1, u_char);
+	    *CALC_PTR(req_buf, MSCD_CTRL_VOLUME2 - 1, Bit8u);
 	audio_status.outchan3 =
-	    *CALC_PTR(req_buf, MSCD_CTRL_VOLUME3 - 1, u_char);
+	    *CALC_PTR(req_buf, MSCD_CTRL_VOLUME3 - 1, Bit8u);
 	ioctl(cdrom_fd, CDROMVOLCTRL, &cdrom_volctrl);
 	break;
     case 0x10:			/* audio disk info */
@@ -642,9 +642,9 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 	}
 
 	req_buf = SEG_ADR((unsigned char *), ds, si);
-	*CALC_PTR(req_buf, MSCD_DISKINFO_LTN, u_char) =
+	*CALC_PTR(req_buf, MSCD_DISKINFO_LTN, Bit8u) =
 	    cdrom_tochdr.cdth_trk0;
-	*CALC_PTR(req_buf, MSCD_DISKINFO_HTN, u_char) =
+	*CALC_PTR(req_buf, MSCD_DISKINFO_HTN, Bit8u) =
 	    cdrom_tochdr.cdth_trk1;
 	cdrom_tocentry.cdte_track = CDROM_LEADOUT;
 	cdrom_tocentry.cdte_format = CDROM_MSF;
@@ -655,19 +655,19 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 	    break;
 	}
 #ifdef __linux__
-	*CALC_PTR(req_buf, MSCD_DISKINFO_LEADOUT + 3, u_char) = 0;
-	*CALC_PTR(req_buf, MSCD_DISKINFO_LEADOUT + 2, u_char) =
+	*CALC_PTR(req_buf, MSCD_DISKINFO_LEADOUT + 3, Bit8u) = 0;
+	*CALC_PTR(req_buf, MSCD_DISKINFO_LEADOUT + 2, Bit8u) =
 	    cdrom_tocentry.cdte_addr.msf.minute;
-	*CALC_PTR(req_buf, MSCD_DISKINFO_LEADOUT + 1, u_char) =
+	*CALC_PTR(req_buf, MSCD_DISKINFO_LEADOUT + 1, Bit8u) =
 	    cdrom_tocentry.cdte_addr.msf.second;
-	*CALC_PTR(req_buf, MSCD_DISKINFO_LEADOUT + 0, u_char) =
+	*CALC_PTR(req_buf, MSCD_DISKINFO_LEADOUT + 0, Bit8u) =
 	    cdrom_tocentry.cdte_addr.msf.frame;
 #endif
 	break;
     case 0x11:			/* track info */
 	req_buf = SEG_ADR((unsigned char *), ds, si);
 	cdrom_tocentry.cdte_track =
-	    *CALC_PTR(req_buf, MSCD_TRACKINFO_TRACKNUM, u_char);
+	    *CALC_PTR(req_buf, MSCD_TRACKINFO_TRACKNUM, Bit8u);
 	cdrom_tocentry.cdte_format = CDROM_MSF;
 	C_printf("CDROM: track info, track %d\n",
 		 cdrom_tocentry.cdte_track);
@@ -685,15 +685,15 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 	    }
 	}
 #ifdef __linux__
-	*CALC_PTR(req_buf, MSCD_TRACKINFO_TRACKPOS + 3, u_char) = 0;
-	*CALC_PTR(req_buf, MSCD_TRACKINFO_TRACKPOS + 2, u_char) =
+	*CALC_PTR(req_buf, MSCD_TRACKINFO_TRACKPOS + 3, Bit8u) = 0;
+	*CALC_PTR(req_buf, MSCD_TRACKINFO_TRACKPOS + 2, Bit8u) =
 	    cdrom_tocentry.cdte_addr.msf.minute;
-	*CALC_PTR(req_buf, MSCD_TRACKINFO_TRACKPOS + 1, u_char) =
+	*CALC_PTR(req_buf, MSCD_TRACKINFO_TRACKPOS + 1, Bit8u) =
 	    cdrom_tocentry.cdte_addr.msf.second;
-	*CALC_PTR(req_buf, MSCD_TRACKINFO_TRACKPOS + 0, u_char) =
+	*CALC_PTR(req_buf, MSCD_TRACKINFO_TRACKPOS + 0, Bit8u) =
 	    cdrom_tocentry.cdte_addr.msf.frame;
 #endif
-	*CALC_PTR(req_buf, MSCD_TRACKINFO_CTRL, u_char) =
+	*CALC_PTR(req_buf, MSCD_TRACKINFO_CTRL, Bit8u) =
 	    cdrom_tocentry.cdte_ctrl << 4 | 0x20;
 	LO(ax) = 0;
 	break;
@@ -710,7 +710,7 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 	}
 	req_buf = SEG_ADR((unsigned char *), ds, si);
 #ifdef __linux__
-	*CALC_PTR(req_buf, MSCD_GETVOLUMESIZE_SIZE, int) =
+	*CALC_PTR(req_buf, MSCD_GETVOLUMESIZE_SIZE, Bit32u) =
 	    cdrom_tocentry.cdte_addr.msf.minute * 60 * 75 +
 	    cdrom_tocentry.cdte_addr.msf.second * 60 +
 	    cdrom_tocentry.cdte_addr.msf.frame;
@@ -731,26 +731,26 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 	    HI(ax) = 1;
 
 	req_buf = SEG_ADR((unsigned char *), ds, si);
-	*CALC_PTR(req_buf, MSCD_QCHAN_CTRL, u_char) =
+	*CALC_PTR(req_buf, MSCD_QCHAN_CTRL, Bit8u) =
 	    (cdrom_subchnl.cdsc_adr << 4) + (cdrom_subchnl.cdsc_ctrl);
-	*CALC_PTR(req_buf, MSCD_QCHAN_TNO, u_char) =
+	*CALC_PTR(req_buf, MSCD_QCHAN_TNO, Bit8u) =
 	    cdrom_subchnl.cdsc_trk;
-	*CALC_PTR(req_buf, MSCD_QCHAN_IND, u_char) =
+	*CALC_PTR(req_buf, MSCD_QCHAN_IND, Bit8u) =
 	    cdrom_subchnl.cdsc_ind;
 #ifdef __linux__
-	*CALC_PTR(req_buf, MSCD_QCHAN_MIN, u_char) =
+	*CALC_PTR(req_buf, MSCD_QCHAN_MIN, Bit8u) =
 	    cdrom_subchnl.cdsc_reladdr.msf.minute;
-	*CALC_PTR(req_buf, MSCD_QCHAN_SEC, u_char) =
+	*CALC_PTR(req_buf, MSCD_QCHAN_SEC, Bit8u) =
 	    cdrom_subchnl.cdsc_reladdr.msf.second;
-	*CALC_PTR(req_buf, MSCD_QCHAN_FRM, u_char) =
+	*CALC_PTR(req_buf, MSCD_QCHAN_FRM, Bit8u) =
 	    cdrom_subchnl.cdsc_reladdr.msf.frame;
 #endif
-	*CALC_PTR(req_buf, MSCD_QCHAN_ZERO, u_char) = 0;
-	*CALC_PTR(req_buf, MSCD_QCHAN_AMIN, u_char) =
+	*CALC_PTR(req_buf, MSCD_QCHAN_ZERO, Bit8u) = 0;
+	*CALC_PTR(req_buf, MSCD_QCHAN_AMIN, Bit8u) =
 	    cdrom_subchnl.cdsc_absaddr.msf.minute;
-	*CALC_PTR(req_buf, MSCD_QCHAN_ASEC, u_char) =
+	*CALC_PTR(req_buf, MSCD_QCHAN_ASEC, Bit8u) =
 	    cdrom_subchnl.cdsc_absaddr.msf.second;
-	*CALC_PTR(req_buf, MSCD_QCHAN_AFRM, u_char) =
+	*CALC_PTR(req_buf, MSCD_QCHAN_AFRM, Bit8u) =
 	    cdrom_subchnl.cdsc_absaddr.msf.frame;
 	break;
     case 0x14:			/* audio status */
@@ -767,7 +767,7 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 	    HI(ax) = 1;
 
 	req_buf = SEG_ADR((unsigned char *), ds, si);
-	*CALC_PTR(req_buf, MSCD_AUDSTAT_PAUSED, u_short) =
+	*CALC_PTR(req_buf, MSCD_AUDSTAT_PAUSED, Bit16u) =
 	    audio_status.paused_bit;
 	*CALC_PTR(req_buf, MSCD_AUDSTAT_START, Bit32u) =
 	    audio_status.last_StartSector;
@@ -788,21 +788,21 @@ void cdrom_helper(unsigned char *req_buf, unsigned char *transfer_buf,
 	    HI(ax) = 1;
 
 	req_buf = SEG_ADR((unsigned char *), ds, si);
-	*CALC_PTR(req_buf, MSCD_AUDCHAN_VOLUME0, u_char) =
+	*CALC_PTR(req_buf, MSCD_AUDCHAN_VOLUME0, Bit8u) =
 	    audio_status.volume0;
-	*CALC_PTR(req_buf, MSCD_AUDCHAN_VOLUME1, u_char) =
+	*CALC_PTR(req_buf, MSCD_AUDCHAN_VOLUME1, Bit8u) =
 	    audio_status.volume1;
-	*CALC_PTR(req_buf, MSCD_AUDCHAN_VOLUME2, u_char) =
+	*CALC_PTR(req_buf, MSCD_AUDCHAN_VOLUME2, Bit8u) =
 	    audio_status.volume2;
-	*CALC_PTR(req_buf, MSCD_AUDCHAN_VOLUME3, u_char) =
+	*CALC_PTR(req_buf, MSCD_AUDCHAN_VOLUME3, Bit8u) =
 	    audio_status.volume3;
-	*CALC_PTR(req_buf, MSCD_AUDCHAN_VOLUME0 - 1, u_char) =
+	*CALC_PTR(req_buf, MSCD_AUDCHAN_VOLUME0 - 1, Bit8u) =
 	    audio_status.outchan0;
-	*CALC_PTR(req_buf, MSCD_AUDCHAN_VOLUME1 - 1, u_char) =
+	*CALC_PTR(req_buf, MSCD_AUDCHAN_VOLUME1 - 1, Bit8u) =
 	    audio_status.outchan1;
-	*CALC_PTR(req_buf, MSCD_AUDCHAN_VOLUME2 - 1, u_char) =
+	*CALC_PTR(req_buf, MSCD_AUDCHAN_VOLUME2 - 1, Bit8u) =
 	    audio_status.outchan2;
-	*CALC_PTR(req_buf, MSCD_AUDCHAN_VOLUME3 - 1, u_char) =
+	*CALC_PTR(req_buf, MSCD_AUDCHAN_VOLUME3 - 1, Bit8u) =
 	    audio_status.outchan3;
 	break;
     default:
