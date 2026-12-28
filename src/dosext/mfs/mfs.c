@@ -4150,10 +4150,10 @@ do_create_truncate:
         }
         mode = get_unix_attr(attr);
         if (!(f = mfs_creat(REDIR_DEVICE_IDX(drives[drive].options), fpath,
-                            mode))) {
+                            mode, &doserrno))) {
           Debug0(("can't create %s: %s (%d)\n", fpath,
               strerror(errno), errno));
-          SETWORD(&state->eax, ACCESS_DENIED);
+          SETWORD(&state->eax, doserrno);
           return FALSE;
         }
         if (vfs_fstat(f->fd, &f->st) == -1) {

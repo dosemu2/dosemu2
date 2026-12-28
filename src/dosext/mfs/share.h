@@ -19,7 +19,8 @@
 struct file_fd;
 
 struct file_fd *do_claim_fd(const char *name);
-struct file_fd *mfs_creat(int mfs_idx, const char *name, mode_t mode);
+struct file_fd *mfs_creat(int mfs_idx, const char *name, mode_t mode,
+        int *r_err);
 struct file_fd *mfs_open(int mfs_idx, const char *name, int flags,
         int share_mode, int *r_err);
 int mfs_unlink(int mfs_idx, const char *name);

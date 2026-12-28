@@ -323,26 +323,31 @@ struct file_fd *mfs_open(int mfs_idx, const char *name, int flags,
 }
 
 static int do_mfs_creat(int mfs_idx, struct file_fd *f, const char *fname,
-                        mode_t mode)
+                        mode_t mode, int *r_err)
 {
     int err, i;
     void *shlock;
     void *exlock;
 
+    *r_err = ACCESS_DENIED;
     exlock = mfs_lock_path(fname);
     if (!exlock)
         return -1;
     /* set compat mode */
     err = open_compat(fname, O_RDWR, f->shemu_locks);
-    if (err)
+    if (err) {
+        *r_err = SHARING_VIOLATION;
         goto err;
+    }
     vfs_fs_t *fs = vfs_get_fs(mfs_idx);
     vfs_file_t *vfd = vfs_creat(fs, fname, O_RDWR | O_CLOEXEC | O_CREAT | O_TRUNC, mode);
     if (!vfd)
         goto err2;
     shlock = apply_shlock(fname);
-    if (!shlock)
+    if (!shlock) {
+        *r_err = SHARING_VIOLATION;
         goto err3;
+    }
     mfs_unlock_path(exlock);
 
     f->fd = vfd;
@@ -366,7 +371,8 @@ err:
     return -1;
 }
 
-struct file_fd *mfs_creat(int mfs_idx, const char *name, mode_t mode)
+struct file_fd *mfs_creat(int mfs_idx, const char *name, mode_t mode,
+        int *r_err)
 {
     struct file_fd *f;
     int err;
@@ -374,7 +380,7 @@ struct file_fd *mfs_creat(int mfs_idx, const char *name, mode_t mode)
     f = do_claim_fd(name);
     if (!f)
         return NULL;
-    err = do_mfs_creat(mfs_idx, f, name, mode);
+    err = do_mfs_creat(mfs_idx, f, name, mode, r_err);
     if (err) {
         free(f->name);
         f->name = NULL;
