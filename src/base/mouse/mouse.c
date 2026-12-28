@@ -1929,8 +1929,16 @@ static int move_abs_mickeys(int dx, int dy, int x_range, int y_range)
 {
 
 	int ret = 0, oldmx = mickeyx(), oldmy = mickeyy();
+	int mx_range = mouse.min_max_x, my_range = mouse.min_max_y;
 	long long mdx, mdy;
-	scale_coords_spd_unsc_mk(dx, dy, &mdx, &mdy);
+
+	/* apps that track mickeys need at least 1 mickey per pixel to
+	 * reach the whole screen in ungrabbed mode */
+	if (mice->ignore_speed) {
+		mx_range = _max(mx_range, (mouse.maxx + 1) * 8 / INIT_SPEED_X);
+		my_range = _max(my_range, (mouse.maxy + 1) * 8 / INIT_SPEED_Y);
+	}
+	scale_coords_spd(dx, dy, 1, 1, mx_range, my_range, 1, 1, &mdx, &mdy);
 
 	if (mdx || mdy) {
 		add_mickey_coords(mdx, mdy);
