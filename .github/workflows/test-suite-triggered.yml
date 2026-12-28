@@ -17,6 +17,12 @@ on:
 
 jobs:
   triggered:
+    # A branch in dosemu2 itself is tested once it has a pull request. In a
+    # fork every push is tested, on the account of the fork's owner.
+    if: >-
+      github.event_name == 'pull_request' ||
+      github.repository_owner != 'dosemu2' ||
+      github.ref_name == 'devel'
     name: "Test Suite (standard-${{ matrix.runtype }}-${{ matrix.os }})"
     strategy:
       fail-fast: false
