@@ -73,6 +73,7 @@
 #include "memory.h"
 #include "mapping/mapping.h"
 #include "utilities.h"
+#include "priv.h"
 #include "aspi.h"
 #include "int.h"
 #include "pktdrvr.h"
@@ -755,6 +756,10 @@ line:		CHARSET '{' charset_flags '}' {}
 		    }
 		    else {
 			Path_cdrom[which] = $3;
+			/* landlock: the device or image is opened after
+			 * the sandbox is in place */
+			if (access($3, R_OK) == 0)
+			    permit_file_ro($3);
 			c_printf("CONF: cdrom MSCD000%d on %s\n", which+1 ,$3);
 			which++;
 		    }

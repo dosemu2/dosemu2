@@ -662,6 +662,22 @@ class BaseTestCase(object):
 
         return name
 
+    def mkimage_iso(self, name, cwd):
+        if not which("mkisofs"):
+            self.skipTest("mkisofs not installed")
+
+        name = "%s.iso" % name
+        check_call(["mkisofs", "-quiet", "-o", str(self.imagedir / name),
+                    str(cwd)])
+
+        return name
+
+    def install_shsucdx(self):
+        pkg = self.topdir / BINSDIR / "shsucdx.zip"
+        content = check_output(
+            ["unzip", "-p", "-C", str(pkg), "bin/shsucdx.com"])
+        (self.workdir / "shsucdx.com").write_bytes(content)
+
     def mkimage_vbr(self, fat, lfn=False, cwd=None):
         if fat == "12":
             bcount = 306 * 4 * 17   # type 1
