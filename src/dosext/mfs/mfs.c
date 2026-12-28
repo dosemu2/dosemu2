@@ -1964,15 +1964,18 @@ scan_dir(const char *path, char *name, int root_len, int drive)
   return (FALSE);
 }
 
+static int do_find_file(char *fpath, struct stat *st, int *doserrno, int drive,
+    char **fp);
+
 /*
  * a new find_file that will do complete upper/lower case matching for the
  * whole path
  */
 int find_file(char *fpath, struct stat * st, int *doserrno, int drive)
 {
-  char *slash1, *slash2, **fp;
-  int root_len = drives[drive].root_len;
-  char fpath_orig[PATH_MAX];
+  char **fp;
+  void *exlock;
+  int ret;
 
   Debug0(("find file %s\n", fpath));
 
@@ -1999,6 +2002,25 @@ int find_file(char *fpath, struct stat * st, int *doserrno, int drive)
     assert(strcmp(*fp, fpath));
     strcpy(fpath, *fp);
   }
+
+  /* Don't let other instances create this file while we look for it.
+   * We don't know its directory in advance: any part of the path may differ
+   * in case or not exist yet. So lock the full path by name, with the same
+   * libshlock lock that mfs_creat() holds.
+   * If the path is too long for a lock name, this returns NULL, but then
+   * mfs_creat() can't lock it either and fails. */
+  exlock = mfs_lock_path(fpath);
+  ret = do_find_file(fpath, st, doserrno, drive, fp);
+  mfs_unlock_path(exlock);
+  return ret;
+}
+
+static int do_find_file(char *fpath, struct stat *st, int *doserrno, int drive,
+    char **fp)
+{
+  char *slash1, *slash2;
+  int root_len = drives[drive].root_len;
+  char fpath_orig[PATH_MAX];
 
   /* first see if the path exists as is */
   if (!in_sfn_bl(fpath) && mfs_stat(fpath, st, drive) == 0) {
@@ -3125,7 +3147,7 @@ int dos_mkdir(const char *filename1, int drive, int lfn)
     Debug0(("parent not found '%s'\n", fpath));
     return PATH_NOT_FOUND;
   }
-  if (vfs_mkdir(vfs_get_fs(REDIR_DEVICE_IDX(drives[drive].options)), fpath, 0755) != 0) {
+  if (mfs_makedir(REDIR_DEVICE_IDX(drives[drive].options), fpath, 0755) != 0) {
     Debug0(("make directory failed '%s'\n", fpath));
     return ACCESS_DENIED;
   }
