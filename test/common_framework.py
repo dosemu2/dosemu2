@@ -1141,7 +1141,8 @@ class VideoProbeTestCase(BaseTestCase):
         self.logfiles['log'][0].write_text(self.__class__.bootlog)
 
     def runProbe(self, source, config=DOSEMU_CONF_DEFAULT, until=None,
-                 timeout=VIDEO_RUN_TIMEOUT, env=None, interact=None):
+                 timeout=VIDEO_RUN_TIMEOUT, env=None, interact=None,
+                 args=()):
         """Assemble `source`, boot it as command.com and hand back the pty.
 
         `until` says when the run is done; it is usually a predicate that
@@ -1151,7 +1152,8 @@ class VideoProbeTestCase(BaseTestCase):
         starting it a second time over the screen the test is about.
 
         `interact` is handed on to runDosemuRaw(), for a case that has to
-        look at the screen while the probe is still up.
+        look at the screen while the probe is still up.  `args` go on
+        the command line after -S, for a case that wants more of the log.
         """
         self.mkcom_with_nasm("command", source)
 
@@ -1171,8 +1173,9 @@ class VideoProbeTestCase(BaseTestCase):
         if env:
             e.update(env)
 
-        raw = self.runDosemuRaw(("-S",), config=config, until=until,
-                                timeout=timeout, env=e, interact=interact)
+        raw = self.runDosemuRaw(("-S",) + tuple(args), config=config,
+                                until=until, timeout=timeout, env=e,
+                                interact=interact)
         self.__class__.raw = raw
         self.__class__.bootlog = self.boot_log()
         self.relog()
@@ -1193,18 +1196,18 @@ class VideoProbeTestCase(BaseTestCase):
             proc.kill()
             proc.wait()
 
-    def startXvfb(self, fbdir):
+    def startXvfb(self, fbdir, screen="800x600x24"):
         """An X server of its own, for a case that reads the real window.
 
         The dummy driver draws nowhere, so a case that has to see the
         picture runs SDL on an Xvfb that keeps its screen in `fbdir` as an
         xwd dump.  Hands back the server and its display number, to be put
         in the run's DISPLAY with SDL_VIDEODRIVER=x11 and stopped with
-        stopProcess().
+        stopProcess().  `screen` is the X screen, WxHxDEPTH.
         """
         for display in range(70, 100):
             xvfb = Popen(["Xvfb", ":%d" % display, "-screen", "0",
-                          "800x600x24", "-fbdir", str(fbdir)],
+                          screen, "-fbdir", str(fbdir)],
                          stdout=DEVNULL, stderr=DEVNULL, stdin=DEVNULL)
             deadline = monotonic() + 10
             while monotonic() < deadline:

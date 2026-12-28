@@ -23,6 +23,7 @@ sudo apt install -y \
   mtools \
   ncurses-term \
   xvfb \
+  xdotool \
   gcc-djgpp \
   djgpp-dev \
   qemu-system-common \

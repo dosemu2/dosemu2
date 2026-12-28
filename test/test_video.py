@@ -21,11 +21,13 @@ from common_framework import main, main_setup
 from class_video_baseline import VideoBaselineTestCase
 from class_video_pel_panning import VgaPelPanningTestCase
 from class_video_start_latch import VgaStartLatchTestCase
+from class_video_sdl3 import SDL3VideoTestCase
 
 if __name__ == "__main__":
     cases = [
         VideoBaselineTestCase,
         VgaPelPanningTestCase,
         VgaStartLatchTestCase,
+        SDL3VideoTestCase,
     ]
     main(main_setup(cases))
