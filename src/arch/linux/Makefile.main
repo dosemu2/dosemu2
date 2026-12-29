@@ -169,10 +169,10 @@ endif
 	$(INSTALL) -d $(sysdir)/c
 	$(INSTALL) -d $(cmddir)
 	$(INSTALL) -d $(cmddir)/dosrc.d
-	$(INSTALL) -m 0644 -D $(SRCPATH)/bindist/c/* $(sysdir)/c
-	$(INSTALL) -m 0644 -D $(SRCPATH)/bindist/bat/*.bat $(cmddir)
-	$(INSTALL) -m 0644 -D $(SRCPATH)/bindist/bat/dosrc.d/* $(cmddir)/dosrc.d
-	cp -f -d $(SYS)/* $(cmddir)
+	$(INSTALL) -m 0644 $(SRCPATH)/bindist/c/* $(sysdir)/c
+	$(INSTALL) -m 0644 $(SRCPATH)/bindist/bat/*.bat $(cmddir)
+	$(INSTALL) -m 0644 $(SRCPATH)/bindist/bat/dosrc.d/* $(cmddir)/dosrc.d
+	cp -f -R -P $(SYS)/* $(cmddir)
 	$(LN_S) -f $(cmdsuff) $(DESTDIR)$(dosemudir)/commands
 	if [ -d $(DESTDIR)$(etcdir) -a ! -f $(DESTDIR)$(etcdir)/dosemu.conf ]; then \
 	  $(INSTALL) -m 0644 $(REALTOPDIR)/etc/dosemu.conf $(DESTDIR)$(etcdir); \
@@ -195,7 +195,7 @@ ifeq ($(SOLIB),1)
 	$(LN_S) -f $(DOSLIB) $(DESTDIR)$(libdir)/$(DOSLIBLINKNAME2)
 endif
 	$(INSTALL) -d $(DESTDIR)$(includedir)/$(PACKAGE_NAME)
-	$(INSTALL) -m 0644 -D $(SRCPATH)/include/$(PACKAGE_NAME)/* $(DESTDIR)$(includedir)/$(PACKAGE_NAME)
+	$(INSTALL) -m 0644 $(SRCPATH)/include/$(PACKAGE_NAME)/* $(DESTDIR)$(includedir)/$(PACKAGE_NAME)
 	$(INSTALL) -d $(DESTDIR)$(bindir)
 	$(INSTALL) -m 0755 $(top_builddir)/bin/dosemu $(DESTDIR)$(bindir)
 	[ ! -f $(top_builddir)/bin/mkfatimage16 ] || $(INSTALL) -m 0755 $(top_builddir)/bin/mkfatimage16 $(DESTDIR)$(bindir)
@@ -219,7 +219,7 @@ endif
 ifeq ($(USE_X),1)
 	$(RM) -r $(DESTDIR)$(x11fontdir)
 	$(INSTALL) -d $(DESTDIR)$(x11fontdir)
-	install -m 0644 -D $(top_builddir)/etc/Xfonts/* $(DESTDIR)$(x11fontdir)
+	install -m 0644 $(top_builddir)/etc/Xfonts/* $(DESTDIR)$(x11fontdir)
 	$(INSTALL) -m 0644 $(REALTOPDIR)/etc/$(PACKAGE_NAME).alias $(DESTDIR)$(x11fontdir)/fonts.alias
 	! which mkfontdir >/dev/null || mkfontdir $(DESTDIR)$(x11fontdir)
 	if [ -d "$(DESTDIR)$(sysconfdir)/X11/fontpath.d" ]; then \
@@ -229,7 +229,7 @@ ifeq ($(USE_X),1)
 endif
 	$(RM) -r $(DESTDIR)$(ttffontdir)
 	$(INSTALL) -d $(DESTDIR)$(ttffontdir)
-	install -m 0644 -D $(REALTOPDIR)/etc/ttf/* $(DESTDIR)$(ttffontdir)
+	install -m 0644 $(REALTOPDIR)/etc/ttf/* $(DESTDIR)$(ttffontdir)
 
 	echo "-> Installing man pages..."
 	$(MAKE) -C $(top_builddir)/man install
