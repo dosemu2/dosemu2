@@ -1,0 +1,74 @@
+name: Create Packages (FreeBSD)
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - devel
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - synchronize
+
+permissions: {} # none
+
+jobs:
+  build:
+    name: "build-freebsd-${{ matrix.release }}"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # actions/upload-artifact doesn't need contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ["14", "15"]
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and package on FreeBSD ${{ matrix.release }} (x86_64)
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: ${{ matrix.release }}
+          prepare: |
+            pkg install -y gmake bison flex autoconf automake pkgconf gawk json-c libslirp libb64
+          run: |
+            set -e
+            ./autogen.sh
+            ./default-configure compiletime-settings \
+                plugin_alsa off plugin_libao off plugin_ladspa off plugin_fluidsynth off \
+                plugin_gpm off plugin_X off plugin_Xkmaps off plugin_sdl off plugin_sdl3 off \
+                plugin_midimisc off plugin_dj64 off plugin_dremote off plugin_searpc off \
+                plugin_munt off plugin_ieee1284 off plugin_modemu off fdpp off \
+                --disable-dj64 --disable-searpc
+            gmake -j"$(sysctl -n hw.ncpu)"
+            rm -rf staging
+            gmake install DESTDIR="$PWD/staging"
+            VERSION="$(head -1 VERSION | tr -d '[:space:]')"
+            mkdir -p pkg-meta
+            cat > pkg-meta/+MANIFEST <<EOF
+            {
+              "name": "dosemu2",
+              "version": "${VERSION}",
+              "origin": "misc/dosemu2",
+              "comment": "Emulator for running DOS programs",
+              "desc": "dosemu2 runs DOS programs and games on Unix-like systems by emulating an ISA PC.",
+              "maintainer": "${{ github.repository_owner }}",
+              "www": "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}",
+              "prefix": "/usr/local"
+            }
+            EOF
+            # plist: package files, prefix-relative per the pkg-plist convention;
+            # files outside the prefix (etc/) escape it via ../../
+            ( cd staging && find . ! -type d | sed -e 's|^\./usr/local/||' -e 's|^\./etc/|../../etc/|' -e 's|^\./||' ) > pkg-meta/plist
+            mkdir -p dist
+            pkg create -m pkg-meta -p pkg-meta/plist -r staging -o dist
+            mv dist/dosemu2-*.pkg "dist/dosemu2-${VERSION}-freebsd-${{ matrix.release }}-x86_64.pkg"
+      - name: Upload .pkg artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: freebsd-${{ matrix.release }}-x86_64-package
+          path: dist/*.pkg
