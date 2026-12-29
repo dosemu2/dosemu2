@@ -126,7 +126,9 @@
 #include <stdarg.h>
 #include <assert.h>
 #include <pthread.h>
+#ifdef HAVE_ALLOCA_H
 #include <alloca.h>
+#endif
 #include <semaphore.h>
 
 #include "emu.h"

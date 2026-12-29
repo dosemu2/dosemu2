@@ -4,7 +4,7 @@
 #define SET setmcontext
 #define GET getmcontext
 #else
-#if defined(__FreeBSD__) && defined(__x86_64__)
+#if defined(__FreeBSD__) && (defined(__x86_64__) || defined(__aarch64__))
 #define SET _setmcontext
 #define GET _getmcontext
 #endif

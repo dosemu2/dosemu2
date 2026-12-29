@@ -5,7 +5,7 @@ fi
 
 get_binary() {
   BINDIR=$(readlink -f `dirname "$1"`)
-  if [ "$BINDIR" = "$(readlink -f -q $LOCAL_BUILD_PATH/$LOCAL_BIN_DIR)" ]; then
+  if [ "$BINDIR" = "$(readlink -f $LOCAL_BUILD_PATH/$LOCAL_BIN_DIR 2>/dev/null)" ]; then
     BINARY="$BINDIR"/dosemu2.bin
     if [ ! -f "$BINARY" ]; then
       echo "$BINARY does not exist"

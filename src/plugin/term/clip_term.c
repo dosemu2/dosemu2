@@ -23,7 +23,9 @@
  */
 
 #include <stdio.h>
+#ifdef HAVE_ALLOCA_H
 #include <alloca.h>
+#endif
 #include <b64/cencode.h>
 #include "init.h"
 #include "types.h"

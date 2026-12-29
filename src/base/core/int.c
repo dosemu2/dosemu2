@@ -1,4 +1,6 @@
+#ifdef HAVE_ALLOCA_H
 #include <alloca.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #include "libbsd/string.h"

@@ -21,7 +21,9 @@
  */
 
 #include <string.h>
+#ifdef HAVE_ALLOCA_H
 #include <alloca.h>
+#endif
 #include <assert.h>
 #include "cpu.h"
 #include "utilities.h"

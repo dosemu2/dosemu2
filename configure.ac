@@ -484,6 +484,9 @@ AC_LINK_IFELSE([AC_LANG_PROGRAM([[#include <semaphore.h>]], [[
 ])
 
 AC_CHECK_HEADERS([scsi/sg.h linux/cdrom.h])
+dnl alloca.h is not present on FreeBSD and other BSDs, alloca() comes
+dnl from stdlib.h there.
+AC_CHECK_HEADERS([alloca.h])
 # sys/io.h is present on emscripten, but is dummy
 if test "$machine" != "wasm32"; then
   AC_CHECK_HEADERS([sys/io.h], [

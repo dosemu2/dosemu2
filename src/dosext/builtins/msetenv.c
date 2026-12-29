@@ -5,7 +5,9 @@
  */
 
 
+#ifdef HAVE_ALLOCA_H
 #include <alloca.h>
+#endif
 #include <stddef.h>
 #include <stdlib.h>
 #include <stdio.h>

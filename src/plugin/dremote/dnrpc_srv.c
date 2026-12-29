@@ -19,7 +19,9 @@
 #include <stdint.h>
 #include <utime.h>
 #include <assert.h>
+#ifdef HAVE_ALLOCA_H
 #include <alloca.h>
+#endif
 #include <errno.h>
 #include <sys/mman.h>
 #include <searpc-server.h>

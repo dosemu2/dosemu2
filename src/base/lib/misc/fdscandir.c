@@ -17,6 +17,15 @@ int fdscandir(int dfd, struct dirent ***res,
 	int (*sel)(const struct dirent *),
 	int (*cmp)(const struct dirent **, const struct dirent **))
 {
+	/*
+	 * FreeBSD's fdopendir() primes the directory stream by reading the
+	 * first batch of entries with getdirentries(), which advances the
+	 * file offset of the fd. dup() shares that offset, so when the same
+	 * fd was already fdopendir()ed by the caller, the scan below would
+	 * start from a stale position (or from the end). Rewind best-effort:
+	 * on libc's that do not prime this is a harmless no-op.
+	 */
+	(void)lseek(dfd, 0, SEEK_SET);
 	DIR *d = fdopendir(dup(dfd));
 	struct dirent *de, **names=0, **tmp;
 	size_t cnt=0, len=0;

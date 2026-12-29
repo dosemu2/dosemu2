@@ -66,8 +66,9 @@ static inline int region_lock_offs(vfs_file_t *fd, long long start, unsigned lon
     return len;
 }
 
-static inline void region_unlock_offs(int fd)
+static inline void region_unlock_offs(vfs_file_t *fd)
 {
+    (void)fd;
 }
 
 static inline int region_is_fully_owned(vfs_file_t *fd, long long start,
