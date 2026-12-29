@@ -75,6 +75,8 @@ typedef mcontext_t sigcontext_t;
 #define _scp_cr2 scp->mc_addr
 #define _scp_rip scp->mc_rip
 #define _scp_rsp scp->mc_rsp
+#define _scp_rbp scp->mc_rbp
+#define _scp_rdi scp->mc_rdi
 #define PRI_RG PRIx64
 #else
 #define _scp_eax scp->mc_eax
