@@ -62,6 +62,18 @@
 
 #define ACCESS_ALL ACCESS_RW
 
+/* Newest ABI whose flags, of those we use, are in the build headers.
+ * Update together with used_abi() when using a new flag. */
+#if defined(LANDLOCK_RESTRICT_SELF_TSYNC)
+#define HEADERS_ABI 8
+#elif defined(LANDLOCK_ACCESS_FS_TRUNCATE)
+#define HEADERS_ABI 3
+#elif defined(LANDLOCK_ACCESS_FS_REFER)
+#define HEADERS_ABI 2
+#else
+#define HEADERS_ABI 1
+#endif
+
 #ifndef LANDLOCK_RESTRICT_SELF_TSYNC
 /* Linux 7.0 UAPI (Landlock ABI v8) */
 #define LANDLOCK_RESTRICT_SELF_TSYNC (1U << 3)
@@ -69,6 +81,16 @@
 static unsigned int restrict_flags = LANDLOCK_RESTRICT_SELF_TSYNC;
 
 static int ruleset_fd = -1;
+
+/* newest ABI, up to the kernel's one, that added a flag we use */
+static int used_abi(int abi)
+{
+    if (abi >= 8)
+        return 8;
+    if (abi >= 3)
+        return 3;
+    return abi;
+}
 
 int landlock_init(void)
 {
@@ -99,6 +121,10 @@ int landlock_init(void)
               "using minimal Landlock protection\n");
         restrict_flags &= ~LANDLOCK_RESTRICT_SELF_TSYNC;
     }
+    if (HEADERS_ABI < used_abi(abi))
+        error("@Warning: kernel has Landlock ABI %i, but dosemu2 was built "
+              "with headers that only have flags up to ABI %i\n",
+              abi, HEADERS_ABI);
 
     assert(ruleset_fd == -1);
 #if defined(LANDLOCK_ACCESS_FS_REFER) && defined(LANDLOCK_ACCESS_FS_TRUNCATE)
