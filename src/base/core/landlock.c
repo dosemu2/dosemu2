@@ -80,6 +80,9 @@
 #endif
 static unsigned int restrict_flags = LANDLOCK_RESTRICT_SELF_TSYNC;
 
+/* rights to handle and to allow, w/o those the kernel doesn't know */
+static __u64 access_fs = ACCESS_ALL;
+
 static int ruleset_fd = -1;
 
 /* newest ABI, up to the kernel's one, that added a flag we use */
@@ -95,9 +98,7 @@ static int used_abi(int abi)
 int landlock_init(void)
 {
     int abi;
-    struct landlock_ruleset_attr ruleset_attr = {
-        .handled_access_fs = ACCESS_ALL
-    };
+    struct landlock_ruleset_attr ruleset_attr = {};
 
     abi = landlock_create_ruleset(NULL, 0, LANDLOCK_CREATE_RULESET_VERSION);
     dbug_printf("landlock ABI %i\n", abi);
@@ -113,7 +114,7 @@ int landlock_init(void)
     }
     if (abi < 3) {
         warn("Landlock LANDLOCK_ACCESS_FS_TRUNCATE unsupported\n");
-        ruleset_attr.handled_access_fs &= ~_LANDLOCK_ACCESS_FS_TRUNCATE;
+        access_fs &= ~_LANDLOCK_ACCESS_FS_TRUNCATE;
     }
     if (abi < 8) {
         /* On ABI < 8 LANDLOCK_RESTRICT_SELF_TSYNC missing. */
@@ -128,6 +129,7 @@ int landlock_init(void)
 
     assert(ruleset_fd == -1);
 #if defined(LANDLOCK_ACCESS_FS_REFER) && defined(LANDLOCK_ACCESS_FS_TRUNCATE)
+    ruleset_attr.handled_access_fs = access_fs;
     ruleset_fd = landlock_create_ruleset(&ruleset_attr, sizeof(ruleset_attr), 0);
     if (ruleset_fd < 0) {
         perror("Failed to create a ruleset");
@@ -151,7 +153,7 @@ int landlock_allow(const char *path, int ro)
 {
     int err;
     struct landlock_path_beneath_attr path_beneath = {
-        .allowed_access = (ro ? ACCESS_RO : ACCESS_RW)
+        .allowed_access = (ro ? ACCESS_RO : ACCESS_RW) & access_fs
     };
     path_beneath.parent_fd = open(path, O_PATH | O_CLOEXEC);
     if (path_beneath.parent_fd < 0) {
@@ -174,7 +176,7 @@ int landlock_allow_file(const char *path, int ro)
 {
     int err;
     struct landlock_path_beneath_attr path_beneath = {
-        .allowed_access = (ro ? ACCESS_FILE_RO : ACCESS_FILE_RW)
+        .allowed_access = (ro ? ACCESS_FILE_RO : ACCESS_FILE_RW) & access_fs
     };
     path_beneath.parent_fd = open(path, O_PATH | O_CLOEXEC);
     if (path_beneath.parent_fd < 0) {
@@ -197,7 +199,7 @@ int landlock_allow_fd(int fd, int ro)
 {
     int err;
     struct landlock_path_beneath_attr path_beneath = {
-        .allowed_access = (ro ? ACCESS_RO : ACCESS_RW)
+        .allowed_access = (ro ? ACCESS_RO : ACCESS_RW) & access_fs
     };
     path_beneath.parent_fd = fd;
     err = landlock_add_rule(ruleset_fd, LANDLOCK_RULE_PATH_BENEATH,
