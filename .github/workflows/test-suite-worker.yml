@@ -13,8 +13,32 @@ on:
         type: string
 
 jobs:
+  # ci_test.sh knows how the tests are split, here is just a job per part
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.parts.outputs.parts }}
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v6
+
+    - name: List the parts
+      id: parts
+      env:
+        RUNTYPE: ${{ inputs.runtype }}
+      run: |
+        parts="$(./ci_test.sh --list-parts)"
+        echo "parts=${parts}" >> "${GITHUB_OUTPUT}"
+
   worker:
+    needs: plan
+    name: worker (${{ matrix.part }})
     runs-on: ${{ inputs.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
 
     steps:
     - name: Checkout
@@ -125,11 +149,32 @@ jobs:
         OS: ${{ inputs.os }}
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
         COMCOM_CHANGED: ${{ github.event_name == 'push' || steps.comcom.outputs.waschanged }}
-      run: ./ci_test.sh
+      run: ./ci_test.sh "${{ matrix.part }}"
 
     - name: Upload failure logs
       if: ${{ always() && (steps.test.outcome == 'failure') }}
       uses: actions/upload-artifact@v6
       with:
-        name: failure-logs-${{ format('{0}-{1}-{2}', inputs.bldtype, inputs.runtype, inputs.os) }}
+        name: failure-logs-${{ format('{0}-{1}-{2}', inputs.bldtype, inputs.runtype, inputs.os) }}-${{ matrix.part }}
         path: test_*
+
+  # The overall pass or fail, with the logs of all the parts in one artifact
+  result:
+    needs: worker
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Collect failure logs
+      if: ${{ needs.worker.result == 'failure' }}
+      # There are none if it was not the tests that failed
+      continue-on-error: true
+      uses: actions/upload-artifact/merge@v6
+      with:
+        name: failure-logs-${{ format('{0}-{1}-{2}', inputs.bldtype, inputs.runtype, inputs.os) }}
+        pattern: failure-logs-${{ format('{0}-{1}-{2}', inputs.bldtype, inputs.runtype, inputs.os) }}-*
+        separate-directories: true
+        delete-merged: true
+
+    - name: Check that every part passed
+      run: test "${{ needs.worker.result }}" = "success"

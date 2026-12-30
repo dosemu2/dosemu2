@@ -7,6 +7,46 @@ fi
 
 set -eo pipefail
 
+# The parts the tests can be split into, to be run in parallel on separate
+# machines: each TestCase of test_dosemu.py, and "others", all the rest.
+case "${RUNTYPE}" in
+  "full")
+    TESTCASES="PPDOSGITTestCase MSDOS622TestCase FRDOS130TestCase DRDOS701TestCase"
+    PARTS="${TESTCASES} others"
+    ;;
+  "normal")
+    TESTCASES="PPDOSGITTestCase MSDOS622TestCase"
+    PARTS="${TESTCASES} others"
+    ;;
+  "simple")
+    # Too short to be worth another build
+    TESTCASES="PPDOSGITTestCase"
+    PARTS="all"
+    ;;
+  *)
+    echo "Unknown RUNTYPE '${RUNTYPE}'" >&2
+    exit 1
+    ;;
+esac
+
+# Usage: ci_test.sh [--list-parts | PART], no argument runs everything
+PART="${1:-all}"
+if [ "${PART}" = "--list-parts" ] ; then
+  # As a JSON array
+  echo "[\"${PARTS// /\", \"}\"]"
+  exit 0
+fi
+
+if [ "${PART}" != "all" ] && [[ " ${PARTS} " != *" ${PART} "* ]] ; then
+  echo "No part '${PART}' in RUNTYPE '${RUNTYPE}'" >&2
+  exit 1
+fi
+
+# Is this part of the tests wanted?
+want() {
+  [ "${PART}" = "all" ] || [ "${PART}" = "$1" ]
+}
+
 export PYTHONUNBUFFERED=1
 export TEST_DOSEMU=/usr/local/bin/dosemu
 export TEST_CMDDIR=/usr/local/share/dosemu/commands
@@ -26,35 +66,35 @@ fi
 
 set +e
 
+# Run a test script and remember if it failed. The exit status also tells of a
+# failure that left no logfile, like one in setUpClass() or in an import.
+FAILED=0
+run() {
+  "$@" || FAILED=1
+}
+
+test_processor() {
 cat >&2 << EOF
 =====================================================
 =      Tests run on emulated CPU, KVM and VM86      =
 =====================================================
 EOF
-env NO_FAILFAST=1 python3 test/test_processor.py
+run env NO_FAILFAST=1 python3 test/test_processor.py
+}
 
+test_dosemu() {
 cat >&2 << EOF2
 =====================================================
 =        Tests run on various flavours of DOS       =
 =====================================================
 EOF2
 
-case "${RUNTYPE}" in
-  "full")
-    python3 test/test_dosemu.py PPDOSGITTestCase
-    python3 test/test_dosemu.py MSDOS622TestCase
-    python3 test/test_dosemu.py FRDOS130TestCase
-    python3 test/test_dosemu.py DRDOS701TestCase
-    ;;
-  "normal")
-    python3 test/test_dosemu.py PPDOSGITTestCase
-    python3 test/test_dosemu.py MSDOS622TestCase
-    ;;
-  "simple")
-    python3 test/test_dosemu.py PPDOSGITTestCase
-    ;;
-esac
+for i in ${TESTCASES} ; do
+  want "${i}" && run python3 test/test_dosemu.py "${i}"
+done
+}
 
+test_others() {
 cat >&2 << EOFDBG
 =====================================================
 =               Tests run on dosdebug               =
@@ -63,10 +103,10 @@ EOFDBG
 
 case "${RUNTYPE}" in
   "full"|"normal")
-    python3 test/test_dosdebug.py PPDOSGITTestCase FRDOS130TestCase
+    run python3 test/test_dosdebug.py PPDOSGITTestCase FRDOS130TestCase
     ;;
   "simple")
-    python3 test/test_dosdebug.py PPDOSGITTestCase
+    run python3 test/test_dosdebug.py PPDOSGITTestCase
     ;;
 esac
 
@@ -75,14 +115,14 @@ cat >&2 << EOF6
 =      Tests run on the terminal rendering          =
 =====================================================
 EOF6
-python3 test/test_term.py
+run python3 test/test_term.py
 
 cat >&2 << EOF7
 =====================================================
 =            Tests run on the video code            =
 =====================================================
 EOF7
-python3 test/test_video.py
+run python3 test/test_video.py
 
 # This section here only runs for proving out test_comcom changes in PRs etc, the tests are
 # run for real in the Comcom64 repository
@@ -93,7 +133,7 @@ if [ "${COMCOM_CHANGED}" = "true" ] ; then
 =              Tests run on Comcom${VERSION}                =
 =====================================================
 EOF3
-    env NO_FAILFAST=1 COPY_COMMAND_COM=/usr/share/comcom${VERSION}/comcom${VERSION}.exe test/test_comcom.py TestCase${VERSION}
+    run env NO_FAILFAST=1 COPY_COMMAND_COM=/usr/share/comcom${VERSION}/comcom${VERSION}.exe test/test_comcom.py TestCase${VERSION}
 
     VERSION=64
     cat >&2 << EOF4
@@ -101,12 +141,19 @@ EOF3
 =              Tests run on Comcom${VERSION}                =
 =====================================================
 EOF4
-    env NO_FAILFAST=1 COPY_COMMAND_COM=/usr/share/comcom${VERSION}/comcom${VERSION}.exe test/test_comcom.py TestCase${VERSION}
+    run env NO_FAILFAST=1 COPY_COMMAND_COM=/usr/share/comcom${VERSION}/comcom${VERSION}.exe test/test_comcom.py TestCase${VERSION}
 fi
+}
+
+want others && test_processor
+[ "${PART}" = "others" ] || test_dosemu
+want others && test_others
 
 for i in test_*.*.*.log ; do
-  test -f $i || exit 0
+  test -f $i && FAILED=1
 done
+
+[ "${FAILED}" = "0" ] && exit 0
 
 # If we get here, then we've failed so copy various system logs, give them
 # a name that is picked up by the artefact uploaded.
