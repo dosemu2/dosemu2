@@ -63,8 +63,8 @@
 #define ACCESS_ALL ACCESS_RW
 
 #ifndef LANDLOCK_RESTRICT_SELF_TSYNC
-#warning LANDLOCK_RESTRICT_SELF_TSYNC not defined
-#define LANDLOCK_RESTRICT_SELF_TSYNC 0
+/* Linux 7.0 UAPI (Landlock ABI v8) */
+#define LANDLOCK_RESTRICT_SELF_TSYNC (1U << 3)
 #endif
 static unsigned int restrict_flags = LANDLOCK_RESTRICT_SELF_TSYNC;
 
