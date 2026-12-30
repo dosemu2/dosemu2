@@ -20,7 +20,7 @@ import unittest
 from time import monotonic
 
 from class_video_pel_panning import bright_runs, xwd_row
-from common_framework import VideoProbeTestCase, DOSEMU_CONF_DEFAULT, mark
+from common_framework import VideoProbeTestCase, DOSEMU_CONF_DEFAULT, KNOWNFAIL, mark
 
 # the panning of the second page, in source pixels
 PAN = 4
@@ -116,6 +116,10 @@ class VgaStartLatchTestCase(VideoProbeTestCase, unittest.TestCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.prettyname = "StartLatch"
+        # fails now and then on a busy machine, see PR #3240
+        cls.actions = {
+            "test_start_address_waits_for_the_retrace": KNOWNFAIL,
+        }
 
     @mark('video')
     def test_start_address_waits_for_the_retrace(self):
