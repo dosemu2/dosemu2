@@ -23,8 +23,11 @@ struct file_fd *mfs_creat(int mfs_idx, const char *name, mode_t mode);
 struct file_fd *mfs_open(int mfs_idx, const char *name, int flags,
         int share_mode, int *r_err);
 int mfs_unlink(int mfs_idx, const char *name);
+int mfs_makedir(int mfs_idx, const char *name, mode_t mode);
 int mfs_setattr(int mfs_idx, const char *name, int attr);
 int mfs_rename(int mfs_idx, const char *name, const char *name2);
 void mfs_close(struct file_fd *f);
+void *mfs_lock_path(const char *fname);
+void mfs_unlock_path(void *exlock);
 
 #endif

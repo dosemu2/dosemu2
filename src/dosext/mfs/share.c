@@ -60,12 +60,18 @@ static void *apply_shlock(const char *fname)
     return ret;
 }
 
-static void *apply_exlock(const char *fname)
+void *mfs_lock_path(const char *fname)
 {
     char *nm = prepare_shlock_name(fname);
     void *ret = shlock_open(EXLOCK_DIR, nm, 1, 1);
     free(nm);
     return ret;
+}
+
+void mfs_unlock_path(void *exlock)
+{
+    if (exlock)
+        shlock_close(exlock);
 }
 
 static int is_locked_shlock(const char *name)
@@ -220,7 +226,7 @@ static int do_mfs_open(int mfs_idx, struct file_fd *f, const char *fname,
     int is_writable = (flags == O_WRONLY || flags == O_RDWR);
 
     *r_err = ACCESS_DENIED;
-    exlock = apply_exlock(fname);
+    exlock = mfs_lock_path(fname);
     if (!exlock)
         return -1;
     vfs_fs_t *fs = vfs_get_fs(mfs_idx);
@@ -268,7 +274,7 @@ static int do_mfs_open(int mfs_idx, struct file_fd *f, const char *fname,
     async = NULL;  // exclude from cleanup
     if (fd == -1)
         goto err4;
-    shlock_close(exlock);
+    mfs_unlock_path(exlock);
 
     f->fd = vfs_file_wrap_posix(fd);
     f->shlock = shlock;
@@ -292,7 +298,7 @@ err2:
             vfs_close(vfs_file_wrap_posix(fd));
     }
 err:
-    shlock_close(exlock);
+    mfs_unlock_path(exlock);
     return -1;
 }
 
@@ -323,7 +329,7 @@ static int do_mfs_creat(int mfs_idx, struct file_fd *f, const char *fname,
     void *shlock;
     void *exlock;
 
-    exlock = apply_exlock(fname);
+    exlock = mfs_lock_path(fname);
     if (!exlock)
         return -1;
     /* set compat mode */
@@ -337,7 +343,7 @@ static int do_mfs_creat(int mfs_idx, struct file_fd *f, const char *fname,
     shlock = apply_shlock(fname);
     if (!shlock)
         goto err3;
-    shlock_close(exlock);
+    mfs_unlock_path(exlock);
 
     f->fd = vfd;
     f->shlock = shlock;
@@ -356,7 +362,7 @@ err2:
             shlock_close(f->shemu_locks[i]);
     }
 err:
-    shlock_close(exlock);
+    mfs_unlock_path(exlock);
     return -1;
 }
 
@@ -384,24 +390,24 @@ static int do_mfs_unlink(int mfs_idx, const char *fname, int force)
     int rc;
     void *exlock;
 
-    exlock = apply_exlock(fname);
+    exlock = mfs_lock_path(fname);
     if (!exlock)
         return -1;
     rc = file_is_opened(mfs_idx, fname);
     switch (rc) {
         case -1:
-            shlock_close(exlock);
+            mfs_unlock_path(exlock);
             return FILE_NOT_FOUND;
         case 0:
             break;
         case 1:
             if (!force) {
-                shlock_close(exlock);
+                mfs_unlock_path(exlock);
                 return ACCESS_DENIED;
             }
     }
     rc = vfs_unlink(vfs_get_fs(mfs_idx), fname);
-    shlock_close(exlock);
+    mfs_unlock_path(exlock);
     if (rc)
         return FILE_NOT_FOUND;
     return 0;
@@ -418,29 +424,40 @@ int mfs_unlink(int mfs_idx, const char *name)
         f->psp == sda_cur_psp(sda));
 }
 
+int mfs_makedir(int mfs_idx, const char *name, mode_t mode)
+{
+    int rc;
+    void *exlock;
+
+    exlock = mfs_lock_path(name);
+    rc = vfs_mkdir(vfs_get_fs(mfs_idx), name, mode);
+    mfs_unlock_path(exlock);
+    return rc;
+}
+
 static int do_mfs_setattr(int mfs_idx, const char *fname, int attr, int force)
 {
     int rc;
     void *exlock;
 
-    exlock = apply_exlock(fname);
+    exlock = mfs_lock_path(fname);
     if (!exlock)
         return -1;
     rc = file_is_opened(mfs_idx, fname);
     switch (rc) {
         case -1:
-            shlock_close(exlock);
+            mfs_unlock_path(exlock);
             return FILE_NOT_FOUND;
         case 0:
             break;
         case 1:
             if (!force) {
-                shlock_close(exlock);
+                mfs_unlock_path(exlock);
                 return ACCESS_DENIED;
             }
     }
     rc = vfs_setxattr(vfs_get_fs(mfs_idx), fname, attr);
-    shlock_close(exlock);
+    mfs_unlock_path(exlock);
     return rc;
 }
 
@@ -462,37 +479,37 @@ static int do_mfs_rename(int mfs_idx, const char *fname, const char *fname2,
     void *exlock;
     void *exlock2;
 
-    exlock = apply_exlock(fname);
+    exlock = mfs_lock_path(fname);
     if (!exlock)
         return -1;
     rc = file_is_opened(mfs_idx, fname);
     switch (rc) {
         case -1:
-            shlock_close(exlock);
+            mfs_unlock_path(exlock);
             return FILE_NOT_FOUND;
         case 0:
             break;
         case 1:
             if (!force) {
-                shlock_close(exlock);
+                mfs_unlock_path(exlock);
                 return ACCESS_DENIED;
             }
     }
 
-    exlock2 = apply_exlock(fname2);
+    exlock2 = mfs_lock_path(fname2);
     if (!exlock2)
         goto err2;
     rc = file_is_opened(mfs_idx, fname2);
     if (rc != -1) {
         /* dest file exists, do not overwrite */
-        shlock_close(exlock2);
-        shlock_close(exlock);
+        mfs_unlock_path(exlock2);
+        mfs_unlock_path(exlock);
         return ACCESS_DENIED;
     }
 
     rc = vfs_rename(vfs_get_fs(mfs_idx), fname, fname2);
-    shlock_close(exlock2);
-    shlock_close(exlock);
+    mfs_unlock_path(exlock2);
+    mfs_unlock_path(exlock);
     if (rc) {
         perror("rename()");
         return FILE_NOT_FOUND;
@@ -500,7 +517,7 @@ static int do_mfs_rename(int mfs_idx, const char *fname, const char *fname2,
     return 0;
 
 err2:
-    shlock_close(exlock);
+    mfs_unlock_path(exlock);
     return ACCESS_DENIED;
 }
 

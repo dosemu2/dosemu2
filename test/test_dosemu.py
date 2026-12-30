@@ -73,6 +73,7 @@ from func_misc import (create_new_psp, passing_dos_errorlevel_back, passing_envi
                        systype)
 from func_mfs_directory import mfs_directory_common, mfs_get_current_directory
 from func_mfs_read_write import mfs_file_read, mfs_file_write
+from func_mfs_shared_create import mfs_shared_create
 from func_mscdex_iso import mscdex_nul_redirect_iso
 from func_mscdex_stub import mscdex_stub
 from func_kernel_cmdline import kernel_cmdline
@@ -164,6 +165,11 @@ class OurTestCase(BaseTestCase):
     def test_mfs_lfn_directory_chdir(self):
         """MFS LFN directory change current"""
         mfs_directory_common(self, "LFN", "Chdir")
+
+    @mark(['mfstest', 'sharetest'])
+    def test_mfs_shared_create(self):
+        """MFS file created by another instance during lookup"""
+        mfs_shared_create(self)
 
     @mark(['mfstest', 'sfntest'])
     def test_mfs_sfn_get_current_directory(self):
