@@ -261,6 +261,7 @@ class BaseTestCase(object):
 
     attrs = set()
     use_cpu = None
+    use_testcasename = None
 
     @staticmethod
     def mkstring(length):
@@ -470,7 +471,12 @@ class BaseTestCase(object):
 
     def shortDescription(self):
         doc = super(BaseTestCase, self).shortDescription()
-        return "Test %-11s %s" % (self.prettyname, doc)
+        name = environ.get("USE_TESTCASENAME")
+        if not name and self.use_testcasename:
+            name = self.use_testcasename
+        if not name:
+            name = self.prettyname
+        return f"Test {name:<11} {doc}"
 
     def setMessage(self, msg):
         self.msg = msg
@@ -1463,17 +1469,18 @@ def main_setup(cases):
                    "[--require-attr=STRING [TestCase1 .. TestCaseN]] | " +
                    "[TestCase[.testname] ...]")
             print("Significant environment variables:\n" +
-                  "  DEFAULT_TIMEOUT=15   Integer value of the default test timeout, but may still be overidden on specific tests\n" +
-                  "  NO_ACTIONS=1         Allow all tests marked as skip, known failure or unsupported to be run\n" +
-                  "  NO_KNOWNFAILURES=1   Allow tests marked as known failure to be run, without enabling the other actions\n" +
-                  "  NO_COLOR=1           Override the terminal detection and disable colour printing of PASS|FAIL etc\n" +
-                  "  NO_FAILFAST=1        Don't quit on the first test failure, run all specified or discovered\n" +
-                  "  NO_KVM=1             Disables KVM, equivalent to autodetection not finding /dev/kvm\n" +
-                  "  NO_ACCEPTFAILURES=1  Disables the acceptFailure mechanism so promoting test failures to FAIL\n" +
-                  "  NO_TESTRUN=1         Exit the test runner after setting up the test environment and print the command line to be used\n" +
-                  "  NO_RMLOGS=1          Don't delete the logfiles on successful runs, only really useful for local testing\n" +
-                  "  SKIP_EXPENSIVE=1     Tests that have been marked as expensive are not run\n" +
-                  "  SKIP_NATIVE_DPMI=1   Tests that use native DPMI are not run\n")
+                  "  DEFAULT_TIMEOUT=15     Integer value of the default test timeout, but may still be overidden on specific tests\n" +
+                  "  NO_ACTIONS=1           Allow all tests marked as skip, known failure or unsupported to be run\n" +
+                  "  NO_KNOWNFAILURES=1     Allow tests marked as known failure to be run, without enabling the other actions\n" +
+                  "  NO_COLOR=1             Override the terminal detection and disable colour printing of PASS|FAIL etc\n" +
+                  "  NO_FAILFAST=1          Don't quit on the first test failure, run all specified or discovered\n" +
+                  "  NO_KVM=1               Disables KVM, equivalent to autodetection not finding /dev/kvm\n" +
+                  "  NO_ACCEPTFAILURES=1    Disables the acceptFailure mechanism so promoting test failures to FAIL\n" +
+                  "  NO_TESTRUN=1           Exit the test runner after setting up the test environment and print the command line to be used\n" +
+                  "  NO_RMLOGS=1            Don't delete the logfiles on successful runs, only really useful for local testing\n" +
+                  "  SKIP_EXPENSIVE=1       Tests that have been marked as expensive are not run\n" +
+                  "  SKIP_NATIVE_DPMI=1     Tests that use native DPMI are not run\n" +
+                  '  USE_TESTCASENAME="ABC" Instead of class "prettyname" prefix each test with "ABC"\n')
             exit(0)
 
         if argv[1] == "--get-test-binaries":
