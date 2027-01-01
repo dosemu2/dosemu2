@@ -4,6 +4,7 @@ extern const unsigned GET_RETCODE_HELPER;
 extern const unsigned Mouse_ROUTINE_OFF;
 extern const unsigned IRET_OFF;
 extern const unsigned FCB_HLP_OFF;
+extern const unsigned MFS_RETRY_OFF;
 extern const unsigned INT10_WATCHER_OFF;
 extern const unsigned MOUSE_INT33_OFF;
 extern const unsigned INT70_OFF;

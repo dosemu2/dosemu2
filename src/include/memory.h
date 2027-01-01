@@ -79,6 +79,9 @@
 #define FCB_HLP_SEG	BIOSSEG
 #define FCB_HLP_ADD	((INTE7_SEG << 4) + INTE7_OFF)
 
+/* This one repeats the redirector call when the file is busy */
+#define MFS_RETRY_SEG	BIOSSEG
+
 #define DPMI_SEG	BIOSSEG
 #define DPMI_ADD	((DPMI_SEG << 4) + DPMI_OFF)
 

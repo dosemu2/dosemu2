@@ -140,6 +140,48 @@ FCB_HLP_OFF:
 	popw	%es
 	lret
 
+/* ----------------------------------------------------------------- */
+	/* MFS comes here with CF set when the file is busy.  Repeat the
+	 * redirector call until it works or the retries are over.
+	 * ax - int2f function with the retry bits set, so that MFS doesn't
+	 *      come here again
+	 * stack: retry count, delay, stack argument of int2f */
+	.globl MFS_RETRY_OFF
+MFS_RETRY_OFF:
+	pushfw
+	pushw	%bp
+	movw	%sp, %bp
+	pushw	%ax
+1:
+	pushw	%cx
+	pushw	%dx
+	movw	10(%bp), %cx	/* delay, in 64K usec units */
+	xorw	%dx, %dx
+	movb	$0x86, %ah
+	int	$0x15
+	popw	%dx
+	popw	%cx
+	movw	-2(%bp), %ax
+	pushw	12(%bp)
+	int	$0x2f
+	leaw	-2(%bp), %sp	/* drop argument, keep CF */
+	jnc	3f
+	cmpw	$0x20, %ax	/* sharing violation */
+	je	2f
+	cmpw	$0x21, %ax	/* lock violation */
+	jne	4f
+2:
+	decw	8(%bp)
+	jnz	1b
+	jmp	4f
+3:
+	andw	$~1, 2(%bp)	/* clear CF */
+4:
+	movw	%bp, %sp
+	popw	%bp
+	popfw
+	lret	$6
+
 /* This is installed after video init (helper fcn 0x9) when the internal
 	mouse driver is in use.  It watches for mouse set commands and
 	resets the mouse driver when it sees one. */
