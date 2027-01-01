@@ -231,6 +231,8 @@ static int emufs_loaded = FALSE;
 #define EXTENDED_ATTRIBUTES	0x2d	/* Used in DOS 4.x */
 #define MULTIPURPOSE_OPEN	0x2e	/* Used in DOS 4.0+ */
 
+/* extension, set by MFS_RETRY_OFF. 0x80-0x91 are used by LAN Manager */
+#define RETRY_BITS		0xc0
 #define GET_LARGE_DISK_SPACE	0xa3	/* extension */
 #define GET_LARGE_FILE_INFO	0xa6	/* extension */
 #define LONG_SEEK		0xc2	/* extension */
@@ -959,6 +961,48 @@ static void init_drive(int dd, char *path, uint16_t user, uint16_t options)
     register_cdrom(dd, cdrom(drives[dd]));
 }
 
+static int can_retry(int func)
+{
+  switch (func) {
+  case READ_FILE:
+  case WRITE_FILE:
+  case OPEN_EXISTING_FILE:
+  case CREATE_TRUNCATE_FILE:
+  case CREATE_TRUNCATE_NO_CDS:
+  case MULTIPURPOSE_OPEN:
+    return 1;
+  }
+  return 0;
+}
+
+/* DOS retries only on local files, and leaves the retries on network
+ * drives to the redirector.  The retry count and delay are set by
+ * INT 21h AX=440Bh, and since DOS 3.1 they are right before LoL. */
+static void retry_if_busy(struct vm86_regs *regs, uint16_t ax, uint16_t arg)
+{
+  uint16_t err = LWORD(eax);
+  uint16_t count;
+  unsigned int ssp, sp;
+
+  if (err != SHARING_VIOLATION && err != FILE_LOCK_VIOLATION)
+    return;
+  if (!can_retry(ax & 0xff) || !lol_njoined_off /* DOS 3.0 */)
+    return;
+  count = READ_WORD(lol - 0xc);
+  if (!count)
+    return;
+
+  Debug0(("file is busy, %i retries\n", count));
+  ssp = SEGOFF2LINEAR(SREG(ss), 0);
+  sp = LWORD(esp);
+  pushw(ssp, sp, arg);
+  pushw(ssp, sp, READ_WORD(lol - 0xa));
+  pushw(ssp, sp, count);
+  LWORD(esp) -= 6;
+  SETWORD(&regs->eax, ax | RETRY_BITS);
+  fake_call_to(MFS_RETRY_SEG, MFS_RETRY_OFF);
+}
+
 /***************************
  * mfs_redirector - perform redirector emulation for int 2f, ah=11
  * on entry - nothing
@@ -969,7 +1013,10 @@ static void init_drive(int dd, char *path, uint16_t user, uint16_t options)
 int mfs_redirector(struct vm86_regs *regs, char *stk, int revect)
 {
   int ret;
+  uint16_t ax = LWORD(eax);
 
+  if ((ax & RETRY_BITS) == RETRY_BITS && can_retry(ax & 0xff & ~RETRY_BITS))
+    SETWORD(&regs->eax, ax & ~RETRY_BITS);
 #ifdef __linux__
   vfat_ioctl = VFAT_IOCTL_READDIR_SHORT;
 #endif
@@ -982,6 +1029,7 @@ int mfs_redirector(struct vm86_regs *regs, char *stk, int revect)
   case FALSE:
     Debug0(("dos_fs_redirect failed\n"));
     regs->eflags |= CF;
+    retry_if_busy(regs, ax, *(uint16_t *)stk);
     return 1;
   case TRUE:
     Debug0(("Finished dos_fs_redirect\n"));
