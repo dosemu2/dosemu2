@@ -4220,6 +4220,15 @@ do_create_truncate:
         return TRUE;
       }
 
+      /* a volume search never finds devices, and with no other attribute
+       * set it finds nothing but the label */
+      if ((attr & VOLUME_LABEL) &&
+          (is_dos_device8(sdb_template_name(sdb)) ||
+           !(attr & (HIDDEN_FILE | SYSTEM_FILE | DIRECTORY)))) {
+        SETWORD(&state->eax, NO_MORE_FILES);
+        return FALSE;
+      }
+
       bs_pos = getbasename(fpath);
       *bs_pos = '\0';
 
