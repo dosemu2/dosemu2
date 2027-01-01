@@ -1724,11 +1724,10 @@ DRDOS701TestCase = drdos701(OurTestCase, {
     "test_libi86_item_056": KNOWNFAIL,
     "test_libi86_item_104": KNOWNFAIL,
 })
+DRDOS701TestCase.test_kernel_cmdline = None
 
 FRDOS120TestCase = frdos120(OurTestCase, {
     "test_command_com_psp_fcbs": KNOWNFAIL,
-    "test_command_com_cmdline_length_old_dos01": UNSUPPORTED,
-    "test_command_com_cmdline_length_old_dos02": UNSUPPORTED,
     "test_drv_removable": KNOWNFAIL,
     "test_fat_bpb_set_fstype_dinfo": KNOWNFAIL,
     "test_fat_bpb_set_fstype_ioctl16": KNOWNFAIL,
@@ -1801,11 +1800,12 @@ FRDOS120TestCase = frdos120(OurTestCase, {
     "test_sfn_truename": KNOWNFAIL,
     "test_sfn_findfirst": KNOWNFAIL,
 })
+FRDOS120TestCase.test_command_com_cmdline_length_old_dos01 = None
+FRDOS120TestCase.test_command_com_cmdline_length_old_dos02 = None
+FRDOS120TestCase.test_kernel_cmdline = None
 
 FRDOS130TestCase = frdos130(OurTestCase, {
     "test_command_com_psp_fcbs": KNOWNFAIL,
-    "test_command_com_cmdline_length_old_dos01": UNSUPPORTED,
-    "test_command_com_cmdline_length_old_dos02": UNSUPPORTED,
     "test_command_com_keyword_exist": KNOWNFAIL,
     "test_create_new_psp": KNOWNFAIL,
     "test_drv_removable": KNOWNFAIL,
@@ -1860,16 +1860,18 @@ FRDOS130TestCase = frdos130(OurTestCase, {
     "test_libi86_item_056": KNOWNFAIL,
     "test_libi86_item_104": KNOWNFAIL,
 })
+FRDOS130TestCase.test_command_com_cmdline_length_old_dos01 = None
+FRDOS130TestCase.test_command_com_cmdline_length_old_dos02 = None
+FRDOS130TestCase.test_kernel_cmdline = None
 
 FRDOSGITTestCase = frdosgit(OurTestCase, {
-    "test_command_com_cmdline_length_old_dos01": UNSUPPORTED,
-    "test_command_com_cmdline_length_old_dos02": UNSUPPORTED,
     "test_fat_bpb_set_fstype_dinfo": KNOWNFAIL,
     "test_fat_bpb_set_fstype_ioctl16": KNOWNFAIL,
     "test_fat_bpb_set_fstype_ioctl32": KNOWNFAIL,
     "test_fat_ds3_lock_two_handles": KNOWNFAIL,
     "test_fat_ds3_share_open_twice": KNOWNFAIL,
-    r"test_fat_ds3_share_create_trunc_(one|two)_process": KNOWNFAIL,
+    "test_fat_ds3_share_create_trunc_one_process": KNOWNFAIL,
+    "test_fat_ds3_share_create_trunc_two_process": KNOWNFAIL,
     "test_lpt_simple_write_pipe": KNOWNFAIL,
     "test_memory_emm286_borland": KNOWNFAIL,
     "test_memory_hma_alloc3": UNSUPPORTED,
@@ -1880,10 +1882,11 @@ FRDOSGITTestCase = frdosgit(OurTestCase, {
     "test_serial_simple_write_file": KNOWNFAIL,
 })
 FRDOSGITTestCase.test_command_com_psp_fcbs = None   # TestCase uses FreeCOM package from 1.3 release
+FRDOSGITTestCase.test_command_com_cmdline_length_old_dos01 = None
+FRDOSGITTestCase.test_command_com_cmdline_length_old_dos02 = None
+FRDOSGITTestCase.test_floppy_img = None             # TestCase has no floppy image available for git
 
 MSDOS622TestCase = msdos622(OurTestCase, {
-    "test_command_com_cmdline_length_new_dos01": UNSUPPORTED,
-    "test_command_com_cmdline_length_new_dos02": UNSUPPORTED,
     "test_fat32_img_d_writable": UNSUPPORTED,
     "test_fat_bpb_set_fstype_ioctl32": UNSUPPORTED,
     "test_fat_bpb_set_serial_ioctl32": UNSUPPORTED,
@@ -1897,10 +1900,11 @@ MSDOS622TestCase = msdos622(OurTestCase, {
     "test_fat_label_create_on_lfns": UNSUPPORTED,
     "test_libi86_item_104": KNOWNFAIL,
 })
+MSDOS622TestCase.test_command_com_cmdline_length_new_dos01 = None
+MSDOS622TestCase.test_command_com_cmdline_length_new_dos02 = None
+MSDOS622TestCase.test_kernel_cmdline = None
 
 MSDOS700TestCase = msdos700(OurTestCase, {
-    "test_command_com_cmdline_length_old_dos01": UNSUPPORTED,
-    "test_command_com_cmdline_length_old_dos02": UNSUPPORTED,
     "test_fat32_img_d_writable": UNSUPPORTED,
     "test_fat_bpb_set_fstype_ioctl32": UNSUPPORTED,
     "test_fat_bpb_set_serial_ioctl32": UNSUPPORTED,
@@ -1912,25 +1916,22 @@ MSDOS700TestCase = msdos700(OurTestCase, {
     "test_lfs_disk_info_mfs": KNOWNFAIL,
     "test_passing_dos_errorlevel_back": KNOWNFAIL,
 })
+MSDOS700TestCase.test_command_com_cmdline_length_old_dos01 = None
+MSDOS700TestCase.test_command_com_cmdline_length_old_dos02 = None
+MSDOS700TestCase.test_kernel_cmdline = None
 
 MSDOS710TestCase = msdos710(OurTestCase, {
-    "test_command_com_cmdline_length_old_dos01": UNSUPPORTED,
-    "test_command_com_cmdline_length_old_dos02": UNSUPPORTED,
     # Real mode sharing and locking was removed on MS-DOS 7.10
-    "test_fat_ds3_lock_concurrent": UNSUPPORTED,
-    "test_fat_ds3_lock_readlckd": UNSUPPORTED,
-    "test_fat_ds3_lock_readonly": UNSUPPORTED,
-    "test_fat_ds3_lock_twice": UNSUPPORTED,
-    "test_fat_ds3_lock_two_handles": UNSUPPORTED,
-    "test_fat_ds3_lock_writable": UNSUPPORTED,
+    r"test_fat_ds3_lock_.*": UNSUPPORTED,
     r"test_fat_ds3_share_.*": UNSUPPORTED,
     "test_lfs_disk_info_mfs": KNOWNFAIL,
     "test_passing_dos_errorlevel_back": KNOWNFAIL,
 })
+MSDOS710TestCase.test_command_com_cmdline_length_old_dos01 = None
+MSDOS710TestCase.test_command_com_cmdline_length_old_dos02 = None
+MSDOS710TestCase.test_kernel_cmdline = None
 
 PPDOSGITTestCase = ppdosgit(OurTestCase, {
-    "test_command_com_cmdline_length_old_dos01": UNSUPPORTED,
-    "test_command_com_cmdline_length_old_dos02": UNSUPPORTED,
     "test_drv_removable": KNOWNFAIL,
     "test_fat_bpb_set_fstype_dinfo": UNSUPPORTED,
     "test_fat_bpb_set_fstype_ioctl16": UNSUPPORTED,
@@ -1938,9 +1939,12 @@ PPDOSGITTestCase = ppdosgit(OurTestCase, {
     "test_fat_bpb_set_volume_dinfo": UNSUPPORTED,
     "test_fat_bpb_set_volume_ioctl16": UNSUPPORTED,
     "test_fat_bpb_set_volume_ioctl32": UNSUPPORTED,
-    "test_floppy_img": UNSUPPORTED,
-    "test_floppy_vfs": UNSUPPORTED,
 })
+PPDOSGITTestCase.test_command_com_cmdline_length_old_dos01 = None
+PPDOSGITTestCase.test_command_com_cmdline_length_old_dos02 = None
+PPDOSGITTestCase.test_floppy_img = None             # TestCase has no floppy image available for git
+PPDOSGITTestCase.test_floppy_vfs = None
+PPDOSGITTestCase.test_kernel_cmdline = None
 
 if __name__ == '__main__':
 
