@@ -29,8 +29,11 @@ rem end
 """, newline="\r\n")
 
     self.runDosemu("testit.bat", config=config)
-    text = ofile.read_text()
-    self.assertIn('hello', text)
+    try:
+        text = ofile.read_text()
+        self.assertIn('hello', text)
+    except FileNotFoundError:
+        raise self.failureException(f"file {ofile} was not created") from None
 
 
 def lpt_simple_write_pipe(self):
@@ -50,4 +53,4 @@ rem end
         text = ofile.read_text()
         self.assertIn('hello', text)
     except FileNotFoundError:
-        self.fail(f"file {ofile} was not created")
+        raise self.failureException(f"file {ofile} was not created") from None

@@ -1106,9 +1106,14 @@ class OurTestCase(BaseTestCase):
         memory_dpmi_nullseg(self)
 
     @mark(['memtest', 'dpmitest'])
-    def test_memory_dpmi_code_ss(self):
-        """Memory DPMI code segment in ss"""
-        memory_dpmi_code_ss(self)
+    def test_memory_dpmi_code_ss_jit(self):
+        """Memory DPMI code segment in ss (jit)"""
+        memory_dpmi_code_ss(self, "jit")
+
+    @mark(['memtest', 'dpmitest'])
+    def test_memory_dpmi_code_ss_interpreter(self):
+        """Memory DPMI code segment in ss (interpreter)"""
+        memory_dpmi_code_ss(self, "interpreter")
 
     @mark(['memtest', 'dpmitest'])
     def test_memory_dpmi_int_stack(self):
