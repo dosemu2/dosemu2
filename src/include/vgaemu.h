@@ -259,6 +259,8 @@ typedef struct {
 #define VGA_FRAME_US 17000
 /* and of the vertical retrace in it */
 #define VGA_VRETRACE_US 1000
+/* the longest wait for a pel panning that is expected after the retrace */
+#define VGA_PAN_WAIT_US (VGA_FRAME_US * 3)
 
 typedef struct {
   unsigned base_page;			/* base address (in 4k) of mapping */
@@ -345,7 +347,12 @@ typedef union {
 
 typedef struct {
   unsigned addr_mode;
-  int start_pending;			/* a new start address awaits the retrace */
+  enum {
+    START_SHOWN,			/* the start address is on the screen */
+    START_WRITTEN,			/* a new one awaits the retrace */
+    START_LATCHED,			/* and now its pel panning */
+  } start_state;
+  int pan_follows;			/* the program writes it after the retrace */
   hitimer_t start_due;			/* when it gets on the screen */
   unsigned scanout_start;		/* what is on the screen until then */
   int scanout_pan;
@@ -506,6 +513,8 @@ int vga_emu_init(int src_modes, struct ColorSpaceDesc *);
 void vga_emu_done(void);
 int vga_emu_update(vga_emu_update_type *, unsigned, unsigned, int);
 void vgaemu_vretrace(hitimer_t t);
+void vgaemu_set_start(unsigned start, hitimer_t t);
+void vgaemu_set_pan(int pan, hitimer_t t);
 void vgaemu_check_start(hitimer_t t);
 unsigned vgaemu_scanout_start(int *pan);
 void vga_emu_update_lock(void);
