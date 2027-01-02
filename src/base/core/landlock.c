@@ -24,14 +24,14 @@
 
 #ifndef LANDLOCK_ACCESS_FS_TRUNCATE
 #warning LANDLOCK_ACCESS_FS_TRUNCATE not defined
-#define _LANDLOCK_ACCESS_FS_TRUNCATE 0
+#define _LANDLOCK_ACCESS_FS_TRUNCATE (1ULL << 14)
 #else
 #define _LANDLOCK_ACCESS_FS_TRUNCATE LANDLOCK_ACCESS_FS_TRUNCATE
 #endif
 
 #ifndef LANDLOCK_ACCESS_FS_REFER
 #warning LANDLOCK_ACCESS_FS_REFER not defined
-#define _LANDLOCK_ACCESS_FS_REFER 0
+#define _LANDLOCK_ACCESS_FS_REFER (1ULL << 13)
 #else
 #define _LANDLOCK_ACCESS_FS_REFER LANDLOCK_ACCESS_FS_REFER
 #endif
@@ -62,20 +62,43 @@
 
 #define ACCESS_ALL ACCESS_RW
 
+/* Newest ABI whose flags, of those we use, are in the build headers.
+ * Update together with used_abi() when using a new flag. */
+#if defined(LANDLOCK_RESTRICT_SELF_TSYNC)
+#define HEADERS_ABI 8
+#elif defined(LANDLOCK_ACCESS_FS_TRUNCATE)
+#define HEADERS_ABI 3
+#elif defined(LANDLOCK_ACCESS_FS_REFER)
+#define HEADERS_ABI 2
+#else
+#define HEADERS_ABI 1
+#endif
+
 #ifndef LANDLOCK_RESTRICT_SELF_TSYNC
 /* Linux 7.0 UAPI (Landlock ABI v8) */
 #define LANDLOCK_RESTRICT_SELF_TSYNC (1U << 3)
 #endif
 static unsigned int restrict_flags = LANDLOCK_RESTRICT_SELF_TSYNC;
 
+/* rights to handle and to allow, w/o those the kernel doesn't know */
+static __u64 access_fs = ACCESS_ALL;
+
 static int ruleset_fd = -1;
+
+/* newest ABI, up to the kernel's one, that added a flag we use */
+static int used_abi(int abi)
+{
+    if (abi >= 8)
+        return 8;
+    if (abi >= 3)
+        return 3;
+    return abi;
+}
 
 int landlock_init(void)
 {
     int abi;
-    struct landlock_ruleset_attr ruleset_attr = {
-        .handled_access_fs = ACCESS_ALL
-    };
+    struct landlock_ruleset_attr ruleset_attr = {};
 
     abi = landlock_create_ruleset(NULL, 0, LANDLOCK_CREATE_RULESET_VERSION);
     dbug_printf("landlock ABI %i\n", abi);
@@ -91,7 +114,7 @@ int landlock_init(void)
     }
     if (abi < 3) {
         warn("Landlock LANDLOCK_ACCESS_FS_TRUNCATE unsupported\n");
-        ruleset_attr.handled_access_fs &= ~_LANDLOCK_ACCESS_FS_TRUNCATE;
+        access_fs &= ~_LANDLOCK_ACCESS_FS_TRUNCATE;
     }
     if (abi < 8) {
         /* On ABI < 8 LANDLOCK_RESTRICT_SELF_TSYNC missing. */
@@ -99,9 +122,14 @@ int landlock_init(void)
               "using minimal Landlock protection\n");
         restrict_flags &= ~LANDLOCK_RESTRICT_SELF_TSYNC;
     }
+    if (HEADERS_ABI < used_abi(abi))
+        error("@Warning: kernel has Landlock ABI %i, but dosemu2 was built "
+              "with headers that only have flags up to ABI %i\n",
+              abi, HEADERS_ABI);
 
     assert(ruleset_fd == -1);
 #if defined(LANDLOCK_ACCESS_FS_REFER) && defined(LANDLOCK_ACCESS_FS_TRUNCATE)
+    ruleset_attr.handled_access_fs = access_fs;
     ruleset_fd = landlock_create_ruleset(&ruleset_attr, sizeof(ruleset_attr), 0);
     if (ruleset_fd < 0) {
         perror("Failed to create a ruleset");
@@ -125,7 +153,7 @@ int landlock_allow(const char *path, int ro)
 {
     int err;
     struct landlock_path_beneath_attr path_beneath = {
-        .allowed_access = (ro ? ACCESS_RO : ACCESS_RW)
+        .allowed_access = (ro ? ACCESS_RO : ACCESS_RW) & access_fs
     };
     path_beneath.parent_fd = open(path, O_PATH | O_CLOEXEC);
     if (path_beneath.parent_fd < 0) {
@@ -148,7 +176,7 @@ int landlock_allow_file(const char *path, int ro)
 {
     int err;
     struct landlock_path_beneath_attr path_beneath = {
-        .allowed_access = (ro ? ACCESS_FILE_RO : ACCESS_FILE_RW)
+        .allowed_access = (ro ? ACCESS_FILE_RO : ACCESS_FILE_RW) & access_fs
     };
     path_beneath.parent_fd = open(path, O_PATH | O_CLOEXEC);
     if (path_beneath.parent_fd < 0) {
@@ -171,7 +199,7 @@ int landlock_allow_fd(int fd, int ro)
 {
     int err;
     struct landlock_path_beneath_attr path_beneath = {
-        .allowed_access = (ro ? ACCESS_RO : ACCESS_RW)
+        .allowed_access = (ro ? ACCESS_RO : ACCESS_RW) & access_fs
     };
     path_beneath.parent_fd = fd;
     err = landlock_add_rule(ruleset_fd, LANDLOCK_RULE_PATH_BENEATH,
