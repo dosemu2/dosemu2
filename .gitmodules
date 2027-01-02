@@ -1,0 +1,3 @@
+[submodule "src/plugin/modemu/modemu2k"]
+	path = src/plugin/modemu/modemu2k
+	url = https://github.com/theimpossibleastronaut/modemu2k.git

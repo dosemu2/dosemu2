@@ -1,0 +1,16 @@
+#
+# (C) Copyright 1992, ..., 2014 the "DOSEMU-Development-Team".
+#
+# for details see file COPYING in the DOSEMU distribution
+#
+# Makefile.conf.in for DOSEMU
+#
+# This file is included by all Makefiles
+
+MODEMU2K_CFLAGS:=@MODEMU2K_CFLAGS@
+MODEMU2K_LIBS:=@MODEMU2K_LIBS@
+# set only when modemu2k is built from the submodule
+MESON:=@MESON@
+MODEMU2K_BUILD:=@MODEMU2K_BUILD@
+
+LIBS += $(MODEMU2K_LIBS)
