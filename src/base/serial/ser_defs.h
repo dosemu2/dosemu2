@@ -287,6 +287,9 @@
  */
 #define RX_BUFFER_SIZE            128
 
+/* how many bytes can be written when THRE is set, as on 16550 */
+#define FIFO_SIZE 16
+
 /* how many bytes left in output queue when signalling interrupt to DOS */
 #define TX_QUEUE_THRESHOLD 14
 #define TX_BUF_BYTES(num) (com[num].tx_cnt > TX_QUEUE_THRESHOLD ? \

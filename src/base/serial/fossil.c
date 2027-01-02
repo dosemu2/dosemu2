@@ -294,8 +294,7 @@ void fossil_int14(int num)
 
   /* Write character (without wait) */
   case 0x0b:
-    /* hope fifo doesn't overflow */
-    if (FIFO_ENABLED(num) || (com[num].LSR & UART_LSR_THRE)) {
+    if (read_LSR(num) & UART_LSR_THRE) {
       write_char(num, LO(ax));
       LWORD(eax) = 1;
     #if SER_DEBUG_FOSSIL_RW
@@ -339,11 +338,11 @@ void fossil_int14(int num)
   case 0x19:
   {
     unsigned char *p = SEG_ADR((unsigned char *), es, di);
-    int n, len = LWORD(ecx);
-    for (n = 0; n < len; n++) {
-      if (!FIFO_ENABLED(num) && !(com[num].LSR & UART_LSR_THRE))
-        break;
-      write_char(num, p[n]);
+    int n = 0, len = LWORD(ecx);
+    /* THRE means there is room for FIFO_SIZE bytes */
+    if (read_LSR(num) & UART_LSR_THRE) {
+      for (; n < _min(len, FIFO_SIZE); n++)
+        write_char(num, p[n]);
     }
     LWORD(eax) = n;
     #if SER_DEBUG_FOSSIL_RW

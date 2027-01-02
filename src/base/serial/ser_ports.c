@@ -250,6 +250,8 @@ get_lsr(int num)
 {
   int val;
 
+  if (TX_TRIGGER(num))
+    transmit_engine(num);		/* Get the fresh THRE status */
   val = com[num].LSR;			/* Save old LSR value */
   clear_int_cond(num, LS_INTR);	/* RLSI int condition satisfied */
   com[num].LSR &= ~UART_LSR_ERR;	/* Clear error bits */

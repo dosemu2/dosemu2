@@ -25,9 +25,13 @@
 #include "ser_defs.h"
 #include "nullmm.h"
 
+/* what the other end hasn't read yet */
 static int nullmm_get_tx_queued(com_t *c)
 {
-  return 0;
+  int idx = get_com_idx(c->cfg->nullmm);
+  if (idx == -1)
+    return 0;
+  return RX_BUF_BYTES(idx);
 }
 
 static void nullmm_termios(com_t *c)
