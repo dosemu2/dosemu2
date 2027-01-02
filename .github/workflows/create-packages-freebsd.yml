@@ -1,0 +1,110 @@
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+name: Create Packages (FreeBSD)
+
+on: [push, pull_request]
+
+jobs:
+  build-freebsd:
+    runs-on: ubuntu-latest
+    if: (github.repository_owner == 'dosemu2' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false))
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ["14", "15"]
+    env:
+      ASSUME_ALWAYS_YES : "yes"
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Test and Package on FreeBSD ${{ matrix.release }} (x86_64)
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: ${{ matrix.release }}
+          usesh: true
+          envs: ASSUME_ALWAYS_YES
+          prepare: |
+            pkg bootstrap -f
+            pkg update
+            pkg install -y \
+                git \
+                autoconf automake gmake \
+                bison flex \
+                gawk \
+                libX11 libXext \
+                libslang2 \
+                sdl2 sdl2_ttf \
+                sdl3 sdl3_ttf \
+                fontconfig \
+                ladspa \
+                fluidsynth \
+                libao \
+                libslirp \
+                readline \
+                json-c \
+                libb64 \
+                libsearpc \
+                pkgconf \
+                valgrind
+          run: |
+            # 0. Make Git happy
+            git config --global --add safe.directory ${GITHUB_WORKSPACE}
+
+            # 1. Build
+            ./default-configure compiletime-settings fdpp off dj64 off
+            gmake
+
+            # 2. Stage files into a temporary directory
+            mkdir -p staging
+            gmake DESTDIR=$(pwd)/staging install
+
+            # 3. Generate +MANIFEST and Package list dynamically
+            # Note: ${GITHUB_REF_NAME} in different format between topic
+            #       branch and PR, so hardcode version
+            VERSION="0.0.9.1"
+
+            mkdir -p pkg-meta
+            cat <<EOF > pkg-meta/+MANIFEST
+            {
+              "name": "dosemu2",
+              "version": "${VERSION}",
+              "origin": "misc/dosemu2",
+              "comment": "fast and secure DOS emulator",
+              "desc": "dosemu2 is an emulator for running DOS programs under linux. It can also serve as a VM to boot various DOSes.",
+              "maintainer": "Stas Sergeev <stsp@users.sourceforge.net>",
+              "www": "https://github.com/dosemu2/dosemu2",
+              "prefix": "/usr/local"
+              deps: {
+                bash: { origin: "shells/bash" }
+              }
+            }
+            EOF
+            find staging ! -type d | sed 's/^staging//' | sort > pkg-meta/plist
+
+            # 4. Generate the package
+            mkdir -p dist
+            pkg -d create -m pkg-meta -p pkg-meta/plist -r staging -o dist
+
+            # 5. Rename the .pkg so FreeBSD 14 and 15 artifacts don't collide
+            RAW_PKG=$(ls dist/*.pkg)
+            FINAL_PKG="dosemu2-${VERSION}-FreeBSD-${{ matrix.release }}-x86_64.pkg"
+            mv "$RAW_PKG" "$FINAL_PKG"
+
+            # 6. See what's in the uninstalled package
+            pkg info -F "$FINAL_PKG"
+
+            # 7. Smoke-test installing, listing and running the package
+            pkg install "./$FINAL_PKG"
+            pkg info -l dosemu2
+            dosemu --version
+
+      - name: Upload .pkg artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: freebsd-${{ matrix.release }}-x86_64-package
+          path: "*.pkg"
+

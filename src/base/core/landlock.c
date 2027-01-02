@@ -17,7 +17,9 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <assert.h>
+#ifdef __linux__
 #include <sys/prctl.h>
+#endif
 #include "dosemu_debug.h"
 #include "landlock_priv.h"
 #include "landlock.h"

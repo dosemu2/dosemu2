@@ -19,7 +19,9 @@
 #include <stdint.h>
 #include <unistd.h>
 #include <sys/socket.h>
+#ifdef __linux__
 #include <sys/prctl.h>
+#endif
 #include <searpc.h>
 #include "priv.h"
 #include "sig.h"
@@ -102,7 +104,9 @@ SearpcClient *clnt_init(int *sock_rx, init_cb_t init_cb,
             if (err)
                 _exit(1);
             setsid();
+#ifdef __linux__
             prctl(PR_SET_PDEATHSIG, SIGQUIT);
+#endif
             for (int i = STDERR_FILENO + 1; i < _OPEN_MAX; i++) {
                 if (i == socks[1] || i == transp[1])
                     continue;
