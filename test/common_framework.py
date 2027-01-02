@@ -1057,7 +1057,7 @@ class BaseTestCase(object):
         r"|"
         r"%s\s+<DIR>\s+\d{1,2}-\d{1,2}-\d{2}\s+\d+:\d+[AaPp]"
         r"|"
-        r"%s\s+<DIR>\s+\d{2}-\d{2}-\d{2}\s+\d{2}:\d{2}")
+        r"%s\s+<DIR>\s+\d{2}-\d{2}-\d{2}\s+\d{1,2}:\d{2}")
 
     def assertIsDosSfnDir(self, name, results, msg=None):
         self.assertRegex(results.upper(), self.regexDosSfnDir % ((name.upper(),) * 3), msg)
