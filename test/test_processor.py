@@ -16,6 +16,10 @@ from fpu.qemu import fpu_create_items
 
 
 class OurTestCase(BaseTestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.use_testcasename = cls.__name__
 
     @mark('buildtest')
     def test_build_freecom(self):

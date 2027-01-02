@@ -261,6 +261,7 @@ class BaseTestCase(object):
 
     attrs = set()
     use_cpu = None
+    use_testcasename = None
 
     @staticmethod
     def mkstring(length):
@@ -411,12 +412,12 @@ class BaseTestCase(object):
         if not environ.get("NO_ACTIONS", '0') == '1':
             for key, value in self.actions.items():
                 if re.match(key, self._testMethodName):
-                    d = {
-                        SKIP: "",
-                        KNOWNFAIL: "known failure",
-                        UNSUPPORTED: "unsupported",
-                    }
-                    self.skipTest(d.get(value, "unknown key"))
+                    if value == SKIP:
+                        self.skipTest("")
+                    elif value == KNOWNFAIL and not environ.get("NO_KNOWNFAILURES", '0') == '1':
+                        self.skipTest("known failure")
+                    elif value == UNSUPPORTED:
+                        self.skipTest("unsupported")
 
         for p in self.imagedir.iterdir():
             if p.is_dir():
@@ -470,7 +471,12 @@ class BaseTestCase(object):
 
     def shortDescription(self):
         doc = super(BaseTestCase, self).shortDescription()
-        return "Test %-11s %s" % (self.prettyname, doc)
+        name = environ.get("USE_TESTCASENAME")
+        if not name and self.use_testcasename:
+            name = self.use_testcasename
+        if not name:
+            name = self.prettyname
+        return f"Test {name:<11} {doc}"
 
     def setMessage(self, msg):
         self.msg = msg
@@ -1051,7 +1057,7 @@ class BaseTestCase(object):
         r"|"
         r"%s\s+<DIR>\s+\d{1,2}-\d{1,2}-\d{2}\s+\d+:\d+[AaPp]"
         r"|"
-        r"%s\s+<DIR>\s+\d{2}-\d{2}-\d{2}\s+\d{2}:\d{2}")
+        r"%s\s+<DIR>\s+\d{2}-\d{2}-\d{2}\s+\d{1,2}:\d{2}")
 
     def assertIsDosSfnDir(self, name, results, msg=None):
         self.assertRegex(results.upper(), self.regexDosSfnDir % ((name.upper(),) * 3), msg)
@@ -1236,7 +1242,7 @@ class MyTestResult(unittest.TextTestResult):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if (self.stream.isatty() or environ.get("CI")) and not environ.get("NO_COLOR"):
+        if (self.stream.isatty() or environ.get("CI")) and not environ.get("NO_COLOR", "0") == "1":
             self.with_color_terminal = True
         if environ.get("NO_RMLOGS", "0") == "1":
             self.no_unlink_logs = True
@@ -1361,10 +1367,10 @@ class MyTestResult(unittest.TextTestResult):
 
     def addFailure(self, test, err):
         if self.showAll:
-            if self.with_color_terminal:
-                self.stream.writeln(f"{RED}FAIL{RESET}")
-            else:
-                self.stream.writeln("FAIL")
+            reason = " (known failure)" if any(value == KNOWNFAIL and re.match(key, test._testMethodName)
+                    for key, value in test.actions.items()) else ""
+            ftext = f"{RED}FAIL{RESET}" if self.with_color_terminal else "FAIL"
+            self.stream.writeln(f"{ftext}{reason}")
         elif self.dots:
             self.stream.write('F')
             self.stream.flush()
@@ -1391,10 +1397,8 @@ class MyTestResult(unittest.TextTestResult):
 
         if reason.startswith("ACCEPTEDFAIL\n"):
             if self.showAll:
-                if self.with_color_terminal:
-                    self.stream.writeln(f"{ORANGE}FAIL{RESET} (acceptable)")
-                else:
-                    self.stream.writeln("FAIL (acceptable)")
+                ftext = f"{ORANGE}FAIL{RESET}" if self.with_color_terminal else "FAIL"
+                self.stream.writeln(f"{ftext} (acceptable)")
             elif self.dots:
                 self.stream.write('M')
                 self.stream.flush()
@@ -1408,7 +1412,13 @@ class MyTestResult(unittest.TextTestResult):
             if self.starttime is not None:
                 duration = test.utcnow() - self.starttime
                 msg = (" " + test.msg) if test.msg else ""
-                self.stream.writeln("ok ({:>6.2f}s){}".format(duration.total_seconds(), msg))
+                if any(value == KNOWNFAIL and re.match(key, test._testMethodName)
+                        for key, value in test.actions.items()):
+                    ptext = f"{ORANGE}PASS{RESET}" if self.with_color_terminal else "PASS"
+                    self.stream.writeln(f"{ptext} (unexpected){msg}")
+                else:
+                    self.stream.writeln("ok ({:>6.2f}s){}".format(duration.total_seconds(), msg))
+
             else:
                 self.stream.writeln("ok")
         elif self.dots:
@@ -1459,16 +1469,18 @@ def main_setup(cases):
                    "[--require-attr=STRING [TestCase1 .. TestCaseN]] | " +
                    "[TestCase[.testname] ...]")
             print("Significant environment variables:\n" +
-                  "  DEFAULT_TIMEOUT=15   Integer value of the default test timeout, but may still be overidden on specific tests\n" +
-                  "  NO_ACTIONS=1         Allow a test that is marked as known failure or unsupported to be run\n" +
-                  "  NO_COLOR=1           Override the terminal detection and disable colour printing of PASS|FAIL etc\n" +
-                  "  NO_FAILFAST=1        Don't quit on the first test failure, run all specified\n" +
-                  "  NO_KVM=1             Disables KVM, equivalent to autodetection not finding /dev/kvm\n" +
-                  "  NO_ACCEPTFAILURES=1  Disables the acceptFailure mechanism so promoting test failures to FAIL\n" +
-                  "  NO_TESTRUN=1         Exit the test runner after setting up the test environment and print the command line to be used\n" +
-                  "  NO_RMLOGS=1          Don't delete the logfiles on successful runs, only really useful for local testing\n" +
-                  "  SKIP_EXPENSIVE=1     Tests that have been marked as expensive are not run\n" +
-                  "  SKIP_NATIVE_DPMI=1   Tests that use native DPMI are not run\n")
+                  "  DEFAULT_TIMEOUT=15     Integer value of the default test timeout, but may still be overidden on specific tests\n" +
+                  "  NO_ACTIONS=1           Allow all tests marked as skip, known failure or unsupported to be run\n" +
+                  "  NO_KNOWNFAILURES=1     Allow tests marked as known failure to be run, without enabling the other actions\n" +
+                  "  NO_COLOR=1             Override the terminal detection and disable colour printing of PASS|FAIL etc\n" +
+                  "  NO_FAILFAST=1          Don't quit on the first test failure, run all specified or discovered\n" +
+                  "  NO_KVM=1               Disables KVM, equivalent to autodetection not finding /dev/kvm\n" +
+                  "  NO_ACCEPTFAILURES=1    Disables the acceptFailure mechanism so promoting test failures to FAIL\n" +
+                  "  NO_TESTRUN=1           Exit the test runner after setting up the test environment and print the command line to be used\n" +
+                  "  NO_RMLOGS=1            Don't delete the logfiles on successful runs, only really useful for local testing\n" +
+                  "  SKIP_EXPENSIVE=1       Tests that have been marked as expensive are not run\n" +
+                  "  SKIP_NATIVE_DPMI=1     Tests that use native DPMI are not run\n" +
+                  '  USE_TESTCASENAME="ABC" Instead of class "prettyname" prefix each test with "ABC"\n')
             exit(0)
 
         if argv[1] == "--get-test-binaries":
